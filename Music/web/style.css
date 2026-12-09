@@ -1,0 +1,226 @@
+/*
+ * TTPlayer-Echo network music frontend.
+ * Portions adapted from EchoMusic (https://github.com/hoowhoami/EchoMusic),
+ * licensed under GPL-3.0. This file is part of TTPlayer-Echo (GPL-3.0).
+ */
+/* 配色全部来自千千静听当前皮肤（由 /skin 接口下发），下面的默认值只是兜底 */
+:root{
+  --bg:#10131a;
+  --bg2:#0b0e14;
+  --text:#e8eaed;
+  --sub:#8b93a7;
+  --accent:#35d0a5;
+  --line:#232936;
+  --hover:#171c26;
+}
+
+/*
+ * 所有尺寸都用 em（1em = 12px 设计稿），而根字号按面板高度/宽度取比例：
+ * 面板大就整体放大、面板小就整体缩小，行高、间距、字号始终同一比例，
+ * 不会出现“间距太大、内容显示不全”。上下限保证极端分辨率下仍可读。
+ *
+ * 下限说明：WebView2 在高 DPI 屏上最终把 1 CSS 像素画成 缩放² 个物理像素
+ * （如 150% 屏 = 2.25），CSS 视口 = 面板物理/缩放²，2.85vh 算出的根字号在
+ * 150% 屏约 7.98px（最终渲染 ≈ 18 物理像素，与主窗口宋体一致）。旧下限
+ * 8.5px 会把它顶成 8.5 导致字号偏大 6%，故降到 7.5px；100% 屏不受影响。
+ */
+html{font-size:clamp(7.5px, min(2.85vh, 2.7vw), var(--fsmax, 12px))}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  background:transparent;color:var(--text);
+  /* 与千千静听皮肤一致：西文/数字用 Tahoma，中文自动落到宋体（皮肤 PlayList 即 -12,宋体） */
+  font:1em/1.45 Tahoma,"宋体",SimSun,"Microsoft YaHei",sans-serif;
+  user-select:none;
+  -webkit-font-smoothing:antialiased;
+}
+/*
+ * 页面根容器：始终按“面板可视尺寸”铺满。
+ * 宿主会下发面板真实大小；若 WebView2 自己的视口比可视区域大（不同电脑的
+ * 缩放/DPI 差异会导致这种不一致），JS 用 --fit 把整页等比缩到刚好放得下，
+ * 杜绝右侧/底部被裁掉。
+ */
+#app{
+  position:absolute;left:0;top:0;width:100%;height:100%;
+  display:flex;flex-direction:column;overflow:hidden;
+  background:var(--bg);border-radius:14px;
+  transform-origin:0 0;
+}
+button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer;outline:none}
+a{cursor:pointer}
+.hide{display:none!important}
+
+/* ---------- top ---------- */
+.top{height:2.8333em;flex:0 0 2.8333em;display:flex;align-items:center;justify-content:space-between;
+  padding:0 .75em;background:var(--bg2);border-bottom:1px solid var(--line)}
+.logo{font-size:1em;letter-spacing:.5px;color:var(--sub)}
+.logo b{color:var(--accent);font-weight:700}
+.topright{display:flex;align-items:center;gap:.5em}
+.iconbtn{height:1.5833em;padding:0 .5833em;border:1px solid var(--line);border-radius:.8333em;color:var(--sub);font-size:.8333em}
+.iconbtn:hover{border-color:var(--accent);color:var(--accent)}
+.user{display:flex;align-items:center;gap:.4167em;max-width:9.8333em;cursor:pointer;color:var(--sub);font-size:.9167em}
+.user:hover{color:var(--accent)}
+.avatar{width:1.5833em;height:1.5833em;border-radius:50%;background:var(--hover) center/cover no-repeat;flex:0 0 1.5833em}
+#uname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- tabs ---------- */
+/* 四个按键用 flex 等分整行宽度：面板宽窄变化时按键与文字间距自动伸缩，
+   既不重叠也不留死板空白（不再用 25% 绝对定位，避免文字被截断） */
+.tabs{height:2.6667em;flex:0 0 2.6667em;display:flex;background:var(--bg2);
+  border-bottom:1px solid var(--line);overflow:hidden}
+.tabs a{flex:1 1 0;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;
+  font-size:1em;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs a:hover{color:var(--text)}
+.tabs a.on{color:var(--accent);font-weight:600}
+.tabs a.on:after{content:"";position:absolute;left:26%;right:26%;bottom:0;height:2px;background:var(--accent);border-radius:2px}
+
+/* ---------- list ---------- */
+main{flex:1;overflow-y:auto;overflow-x:hidden;padding:.3333em 0 .6667em;overscroll-behavior:contain}
+main::-webkit-scrollbar{width:.5em}
+main::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+main::-webkit-scrollbar-thumb:hover{background:var(--sub)}
+main::-webkit-scrollbar-track{background:transparent}
+
+.sect{display:flex;align-items:center;justify-content:space-between;padding:.5em .8333em .3333em}
+.sect .h{font-size:1em;color:var(--text);font-weight:600}
+.sect .h em{font-style:normal;color:var(--sub);font-weight:400;font-size:.8333em;margin-left:.5em}
+.sect .all{font-size:.8333em;color:var(--accent);border:1px solid var(--line);border-radius:.8333em;padding:1px .6667em}
+.sect .all:hover{background:var(--hover)}
+
+.row{display:flex;align-items:center;height:3.3333em;padding:0 .6667em 0 .8333em;cursor:pointer;position:relative}
+.row:hover{background:var(--hover)}
+.row.playing{background:var(--hover)}
+.row .idx{width:1.3333em;flex:0 0 1.3333em;color:var(--sub);font-size:.8333em;text-align:left;opacity:.8}
+.row .info{flex:1;min-width:0;padding-right:.5em}
+.row .name{font-size:1em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.playing .name{color:var(--accent)}
+.row .sub{font-size:.8333em;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.row .dur{font-size:.8333em;color:var(--sub);flex:0 0 auto;margin-right:.5em;opacity:.85;font-variant-numeric:tabular-nums}
+.row .act{width:1.8333em;height:1.8333em;flex:0 0 1.8333em;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:var(--accent);font-size:.8333em;opacity:0;background:var(--line)}
+.row:hover .act{opacity:1}
+.row .fav{width:1.6667em;height:1.8333em;flex:0 0 1.6667em;display:flex;align-items:center;justify-content:center;
+  color:var(--sub);font-size:1em;opacity:0;transition:opacity .12s,color .12s}
+.row .fav:hover{color:var(--accent)}
+.row .fav.on{opacity:.9;color:var(--accent)}
+.row:hover .fav{opacity:.75}
+.row .rm{width:1.6667em;height:1.8333em;flex:0 0 1.6667em;display:flex;align-items:center;justify-content:center;
+  color:var(--sub);font-size:.8333em;opacity:0}
+.row:hover .rm{opacity:.75}
+.row .rm:hover{color:#e05555}
+.row .badge{font-size:.75em;color:var(--accent);border:1px solid var(--line);border-radius:3px;padding:0 3px;margin-left:.3333em}
+
+/* chips */
+.chips{display:flex;gap:.5em;overflow-x:auto;padding:.5em .8333em;flex:0 0 auto}
+.chips::-webkit-scrollbar{height:0}
+.chip{flex:0 0 auto;height:1.8333em;line-height:1.6667em;padding:0 .75em;border-radius:.9167em;border:1px solid var(--line);
+  color:var(--sub);font-size:.9167em;background:var(--bg2);white-space:nowrap}
+.chip:hover{color:var(--text);border-color:var(--sub)}
+.chip.on{background:var(--hover);border-color:var(--accent);color:var(--accent)}
+
+/* 电台卡片 */
+.fm{display:flex;align-items:center;gap:.8333em;padding:.5833em .8333em;cursor:pointer}
+.fm:hover{background:var(--hover)}
+.fm .logo2{width:3.1667em;height:3.1667em;border-radius:.5em;flex:0 0 3.1667em;background:var(--hover) center/cover no-repeat;
+  border:1px solid var(--line)}
+.fm .nm{font-size:1em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm .st{font-size:.8333em;color:var(--sub);margin-top:2px}
+.fm .go{margin-left:auto;flex:0 0 auto;width:2em;height:2em;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;color:var(--accent);font-size:.9167em;background:var(--line);opacity:.75;cursor:pointer}
+.fm:hover .go{opacity:1}
+
+/* search */
+.searchbar{display:flex;gap:.5em;padding:.6667em .8333em}
+.searchbar input{flex:1;height:2.3333em;background:var(--bg2);border:1px solid var(--line);border-radius:1.1667em;
+  color:var(--text);font-size:1em;padding:0 1em;outline:none;font-family:inherit;user-select:text}
+.searchbar input:focus{border-color:var(--accent)}
+.searchbar input::placeholder{color:var(--sub);opacity:.7}
+.searchbar button{width:4em;height:2.3333em;border-radius:1.1667em;background:var(--accent);color:var(--bg);font-size:1em;font-weight:600}
+.searchbar button:hover{filter:brightness(1.12)}
+.searchres{display:block}
+.hotbox{padding:2px 0 0}
+.hotbox .h{font-size:.9167em;color:var(--sub);padding:.3333em .8333em 0}
+.hotbox .chips{flex-wrap:wrap;overflow:visible}
+/* 电台分类胶囊太多时自动换行到下一行 */
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+
+/* empty / loading */
+.empty{padding:2.1667em 1.3333em;text-align:center;color:var(--sub);font-size:.9167em;line-height:1.9;opacity:.85}
+.empty b{display:block;color:var(--text);font-size:1.0909em;margin-bottom:2px;font-weight:400}
+.spin{width:1.3333em;height:1.3333em;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;
+  margin:1.6667em auto;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* mine */
+.mecard{display:flex;align-items:center;gap:.8333em;padding:1em 1em .8333em}
+.mecard .big{width:3.6667em;height:3.6667em;border-radius:50%;background:var(--hover) center/cover no-repeat;flex:0 0 3.6667em;
+  border:1px solid var(--line)}
+.mecard .nm{font-size:1.0833em;color:var(--text)}
+.mecard .st{font-size:.8333em;color:var(--sub);margin-top:2px}
+.mecard .btn{margin-left:auto;height:2em;padding:0 1em;border-radius:1em;background:var(--accent);color:var(--bg);font-size:.9167em;font-weight:600}
+.mecard .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--sub);font-weight:400}
+.qrow{display:flex;gap:.5em;padding:.3333em 1em .8333em}
+.qrow button{flex:1;height:2em;border-radius:1em;border:1px solid var(--line);color:var(--sub);font-size:.9167em}
+.qrow button.on{border-color:var(--accent);color:var(--accent);background:var(--hover)}
+
+.pl{display:flex;align-items:center;gap:.75em;padding:.5em .8333em;cursor:pointer}
+.pl:hover{background:var(--hover)}
+.pl .pic{width:3em;height:3em;border-radius:.4167em;background:var(--hover) center/cover no-repeat;flex:0 0 3em;
+  border:1px solid var(--line)}
+.pl .nm{font-size:1em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .ct{font-size:.8333em;color:var(--sub);margin-top:2px}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:20}
+.modal.hide{display:none}
+.dialog{width:min(24.1667em,92vw);background:var(--bg2);border:1px solid var(--line);border-radius:.8333em;padding:1em 1.1667em 1.1667em;
+  box-shadow:0 18px 40px rgba(0,0,0,.55)}
+.dtitle{display:flex;justify-content:space-between;align-items:center;font-size:1em;color:var(--text);margin-bottom:.8333em}
+.dtitle .close{color:var(--sub);cursor:pointer;font-size:.9167em}
+.dtitle .close:hover{color:var(--text)}
+.qrbox{width:min(16.6667em,56vh);height:min(16.6667em,56vh);margin:0 auto;background:#fff;border-radius:.6667em;padding:.6667em;
+  display:flex;align-items:center;justify-content:center}
+.qrbox img{width:100%;height:100%;display:block;image-rendering:pixelated}
+.qtip{text-align:center;font-size:.9167em;color:var(--sub);margin-top:.8333em}
+.qsub{text-align:center;font-size:.8333em;color:var(--sub);opacity:.75;margin-top:.3333em}
+.qlink{text-align:center;font-size:.9167em;margin-top:.6667em}
+.qlink a{color:var(--accent);cursor:pointer;text-decoration:none}
+.qlink a:hover{text-decoration:underline}
+.field{margin:.5em 0}
+.field input{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);color:var(--text);
+  border-radius:.5833em;padding:.6667em .8333em;font-size:1em;outline:none}
+.field input:focus{border-color:var(--accent)}
+.field.code{display:flex;gap:.6667em}
+.field.code input{flex:1}
+.field.code button{flex:0 0 auto;background:var(--hover);border:1px solid var(--line);color:var(--text);
+  border-radius:.5833em;padding:0 .8333em;font-size:.9167em;cursor:pointer}
+.field.code button:disabled{opacity:.55;cursor:default}
+button.primary{width:100%;margin-top:.6667em;background:var(--accent);border:0;color:var(--bg);border-radius:.5833em;
+  padding:.75em 0;font-size:1em;font-weight:600;cursor:pointer}
+button.primary:hover{filter:brightness(1.1)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:1.5em;transform:translateX(-50%);max-width:88%;
+  background:var(--bg2);border:1px solid var(--line);color:var(--text);font-size:.9167em;
+  padding:.5833em 1em;border-radius:1.1667em;z-index:30;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.toast.hide{display:none}
+
+/* login banner */
+.loginbar{display:flex;align-items:center;justify-content:space-between;margin:.5em .8333em 2px;padding:.5em .8333em;
+  border-radius:.5em;background:var(--hover);border:1px solid var(--line);cursor:pointer}
+.loginbar span{font-size:.9167em;color:var(--sub)}
+.loginbar b{font-size:.9167em;color:var(--accent);font-weight:600}
+.loginbar:hover{border-color:var(--accent)}
+
+/* ---------- 右键菜单 ---------- */
+.ctxmenu{position:fixed;z-index:40;min-width:8.5em;background:var(--bg2);border:1px solid var(--line);
+  border-radius:.5em;padding:.25em 0;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.ctxmenu .it{padding:.45em 1em;font-size:.9167em;color:var(--text);cursor:pointer;white-space:nowrap}
+.ctxmenu .it:hover{background:var(--hover);color:var(--accent)}
+
+/* ---------- 加入歌单弹窗 ---------- */
+.pllist{max-height:16em;overflow-y:auto;margin:0 -.25em}
+.pllist::-webkit-scrollbar{width:.5em}
+.pllist::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+

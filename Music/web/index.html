@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Music</title>
+<link rel="stylesheet" href="style.css">
+<!--
+  TTPlayer-Echo network music frontend.
+  Portions adapted from EchoMusic (https://github.com/hoowhoami/EchoMusic),
+  licensed under GPL-3.0. This file is part of TTPlayer-Echo (GPL-3.0).
+-->
+</head>
+<body>
+<div id="app">
+<div class="top">
+  <div class="logo"><b>Music</b></div>
+  <div class="topright">
+    <button class="iconbtn" id="btnQual" title="音质">标准</button>
+    <div class="user" id="userChip" title="点击登录 / 查看我的">
+      <span class="avatar" id="avatar"></span><span id="uname">未登录</span>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs" id="tabs">
+  <a data-tab="rec" class="on">推荐</a>
+  <a data-tab="play">播放</a>
+  <a data-tab="rank">排行榜</a>
+  <a data-tab="search">搜索</a>
+  <a data-tab="radio">电台</a>
+</nav>
+
+<main id="view"></main>
+
+<div class="modal hide" id="loginModal">
+  <div class="dialog">
+    <div class="dtitle">登录酷狗账号 <span class="close" id="loginClose">&#10005;</span></div>
+    <div id="qrPane">
+      <div class="qrbox"><img id="qrImg" alt="二维码"></div>
+      <div class="qtip" id="qrTip">请使用酷狗音乐 App 扫码登录</div>
+      <div class="qsub">登录后可播放完整歌曲、查看收藏歌单</div>
+      <div class="qlink"><a id="qrRefresh">刷新二维码</a> · <a id="toSms">手机号验证码登录 &rsaquo;</a></div>
+    </div>
+    <div id="smsPane" class="hide">
+      <div class="field"><input id="smsPhone" maxlength="11" placeholder="手机号" inputmode="numeric"></div>
+      <div class="field code"><input id="smsCode" maxlength="6" placeholder="验证码" inputmode="numeric"><button id="smsSend">获取验证码</button></div>
+      <button class="primary" id="smsLogin">登录</button>
+      <div class="qtip" id="smsTip"></div>
+      <div class="qlink"><a id="toQr">&lsaquo; 返回扫码登录</a></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal hide" id="plModal">
+  <div class="dialog">
+    <div class="dtitle">加入我的歌单 <span class="close" id="plClose">&#10005;</span></div>
+    <div id="plList" class="pllist"></div>
+  </div>
+</div>
+
+<div class="toast hide" id="toast"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

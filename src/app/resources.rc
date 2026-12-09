@@ -1,0 +1,5 @@
+#include <windows.h>
+// Executable icon identities used by shell associations remain in the EXE.
+128 ICON "assets/TTPlayer.ico"
+300 ICON "assets/AudioFile.ico"
+301 ICON "assets/PlaylistFile.ico"
