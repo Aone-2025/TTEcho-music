@@ -18,7 +18,7 @@
 
 ## 3. KuGouMusicApi（Node 接口服务）
 
-- 来源：https://github.com/Lyrics-Org/KuGouMusicApi
+- 来源：https://github.com/MakcRe/KuGouMusicApi
 - 许可证：MIT
 - 版权：Copyright (c) Lines
 - 许可证原文：`LICENSES/KuGouMusicApi-MIT.txt`

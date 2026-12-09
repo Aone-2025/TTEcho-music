@@ -111,7 +111,7 @@ powershell -ExecutionPolicy Bypass -File packaging\collect-assets.ps1 `
 
 ## 网络接口说明
 
-网络音乐接口来自第三方项目 [KuGouMusicApi](https://github.com/Lyrics-Org/KuGouMusicApi)（MIT），属于非官方接口。登录、播放、歌单操作都依赖酷狗服务，可能随平台调整失效；请使用自己的账号并自行承担风险，不要用于商业用途或批量下载。
+网络音乐接口来自第三方项目 [KuGouMusicApi](https://github.com/MakcRe/KuGouMusicApi)（MIT），属于非官方接口。登录、播放、歌单操作都依赖酷狗服务，可能随平台调整失效；请使用自己的账号并自行承担风险，不要用于商业用途或批量下载。
 
 ## 许可
 
@@ -125,7 +125,7 @@ powershell -ExecutionPolicy Bypass -File packaging\collect-assets.ps1 `
 
 - [Sonic853/TTPlayer](https://github.com/Sonic853/TTPlayer)：千千静听复刻版主程序
 - [hoowhoami/EchoMusic](https://github.com/hoowhoami/EchoMusic)：网络音乐界面参考
-- [KuGouMusicApi](https://github.com/Lyrics-Org/KuGouMusicApi)：酷狗接口服务
+- [KuGouMusicApi](https://github.com/MakcRe/KuGouMusicApi)：酷狗接口服务
 - 千千静听社区的所有皮肤与插件作者
 
 ## 免责声明
