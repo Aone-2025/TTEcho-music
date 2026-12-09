@@ -1,11 +1,12 @@
 # TTPlayer-Echo（千千静听 · 网络音乐版）
-
+好看！！好听！！鱼与熊掌兼得！
 在 [Sonic853/TTPlayer](https://github.com/Sonic853/TTPlayer)（千千静听 5.7.9 社区复刻版）的播放列表窗口里，嵌入一套类似 [EchoMusic](https://github.com/hoowhoami/EchoMusic) 的网络音乐界面：推荐、播放历史、排行榜、搜索、电台，支持酷狗账号登录、在线播放、歌词缓存和“加入我的歌单”。
 
 > **非官方项目**：与千千静听、百度、酷狗音乐、Sonic853、EchoMusic 均无隶属关系。本项目不含任何原版千千静听皮肤、`ttpcomm.dll`、`ttpres.dll` 或其他闭源运行资源；使用前请自备合法的原版安装。
 
 <p align="center">
-  <img src="docs/preview.png" alt="TTPlayer-Echo：播放列表窗口中的网络音乐界面（含千千静听皮肤外框）" width="760">
+  <img src="docs/经典.png" alt="TTPlayer-Echo：音乐界面（含千千静听皮肤外框）" width="760">
+  <img src="docs/重回挚爱.png" alt="TTPlayer-Echo：（重回至爱，皮肤自行网络查找）" width="760">
 </p>
 
 ## 功能
