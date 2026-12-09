@@ -59,7 +59,7 @@ function Build-Cpp {
     New-Item -ItemType Directory -Path $buildDir -Force | Out-Null
 
     if (-not (Test-Path (Join-Path $buildDir 'CMakeCache.txt'))) {
-        $configure = '"{0}" -S "{1}" -B "{2}" -G Ninja -DCMAKE_BUILD_TYPE=Release -DTTPLAYER_STAGE_RUNTIME=OFF -DCMAKE_MAKE_PROGRAM="{3}"' -f `
+        $configure = '"{0}" -S "{1}" -B "{2}" -G Ninja -DCMAKE_BUILD_TYPE=Release -DTTPLAYER_STAGE_RUNTIME=OFF -DTTPLAYER_BUILD_BROWSER=OFF -DCMAKE_MAKE_PROGRAM="{3}"' -f `
             $cmake, $root, $buildDir, $ninja
         cmd /c "call `"$vcvars`" && $configure" | Out-Host
         if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed.' }
