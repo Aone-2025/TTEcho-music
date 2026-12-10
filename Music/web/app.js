@@ -278,7 +278,7 @@ function renderSongs(container, songs, onPlay, opts) {
       row.oncontextmenu = function (ev) {
         ev.preventDefault();
         ev.stopPropagation();
-        showSongMenu(t, songs, i, ev);
+        showSongMenu(t, songs, i, ev, opts);
       };
       frag.appendChild(row);
     })(i);
@@ -441,7 +441,7 @@ function renderPlay(v) {
       v.appendChild(e);
       return;
     }
-    renderSongs(v, songs, function (i) { playAt(songs, i); }, { playingKey: h.current || '' });
+    renderSongs(v, songs, function (i) { playAt(songs, i); }, { playingKey: h.current || '', history: true });
     return;
   }
   v.appendChild(sectionHeader('播放历史', '', null, null));
@@ -929,7 +929,7 @@ function closeSongMenu() {
     ctxMenu = null;
   }
 }
-function showSongMenu(t, list, i, ev) {
+function showSongMenu(t, list, i, ev, opts) {
   closeSongMenu();
   var m = mk('div', 'ctxmenu');
   var add = function (label, fn) {
@@ -941,6 +941,11 @@ function showSongMenu(t, list, i, ev) {
   if (S.favKeys[songKey(t)]) add('从“我喜欢”移除', function () { favSong(t); });
   else add('加入“我喜欢”', function () { favSong(t); });
   add('加入我的歌单…', function () { choosePlaylist(t); });
+  if (opts && opts.history) {
+    m.appendChild(mk('div', 'sep'));
+    add('删除', function () { removeHistory(t); });
+    add('删除全部', function () { clearHistory(); });
+  }
   document.body.appendChild(m);
   var w = m.offsetWidth, hgt = m.offsetHeight;
   var x = Math.min(ev.clientX, window.innerWidth - w - 6);
@@ -948,6 +953,31 @@ function showSongMenu(t, list, i, ev) {
   m.style.left = Math.max(4, x) + 'px';
   m.style.top = Math.max(4, y) + 'px';
   ctxMenu = m;
+}
+
+/* 播放历史：删除单曲 / 清空 */
+function removeHistory(t) {
+  var hash = t.hash128 || t.hash || '';
+  if (!hash) { toast('这首没有可删除的记录'); return; }
+  post('/history/remove', { hash: hash, albumAudioId: t.albumAudioId || 0 }).then(function (d) {
+    if (!d || !d.ok) { toast('删除失败，请稍后重试'); return; }
+    if (S.playHistory && S.playHistory.songs) {
+      var key = songKey(t);
+      S.playHistory.songs = S.playHistory.songs.filter(function (x) { return songKey(x) !== key; });
+      if (S.playHistory.current === key) S.playHistory.current = '';
+    }
+    if (S.tab === 'play') render();
+    toast('已从播放历史删除');
+  });
+}
+function clearHistory() {
+  if (!confirm('确定要删除全部播放历史吗？')) return;
+  post('/history/clear', {}).then(function (d) {
+    if (!d || !d.ok) { toast('删除失败，请稍后重试'); return; }
+    S.playHistory = { songs: [], current: '' };
+    if (S.tab === 'play') render();
+    toast('已删除全部播放历史');
+  });
 }
 document.addEventListener('mousedown', function (e) {
   if (ctxMenu && e.target !== ctxMenu && !ctxMenu.contains(e.target)) closeSongMenu();

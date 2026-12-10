@@ -2,18 +2,28 @@
 好看！！好听！！鱼与熊掌兼得！
 在 [Sonic853/TTPlayer](https://github.com/Sonic853/TTPlayer)（千千静听 5.7.9 社区复刻版）的播放列表窗口里，嵌入一套类似 [EchoMusic](https://github.com/hoowhoami/EchoMusic) 的网络音乐界面：推荐、播放历史、排行榜、搜索、电台，支持酷狗账号登录、在线播放、歌词缓存和“加入我的歌单”。
 
-> **非官方项目**：与千千静听、百度、酷狗音乐、Sonic853、EchoMusic 均无隶属关系。本项目不含任何原版千千静听皮肤、`ttpcomm.dll`、`ttpres.dll` 或其他闭源运行资源；使用前请自备合法的原版安装。
+> **非官方项目**：与千千静听、百度、酷狗音乐、Sonic853、EchoMusic 均无隶属关系。本仓库源码不含原版千千静听的皮肤或用户数据；Release 包内附的是 TTPlayerRebuild 组织以重建方式发布的 `ttpcomm.dll`、`ttpres.dll`，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 <p align="center">
-  <img src="docs/经典.png" alt="TTPlayer-Echo：音乐界面（含千千静听皮肤外框）" width="760">
-  <img src="docs/重回至爱.png" alt="TTPlayer-Echo：（重回至爱，皮肤自行网络查找）" width="760">
+  <img src="docs/经典.png" alt="TTEcho-music：音乐界面（含千千静听皮肤外框）" width="760">
+  <img src="docs/重回至爱.png" alt="TTEcho-music：重回至爱（皮肤可自行查找）" width="760">
 </p>
+
+## 下载（解压即用）
+
+到 [Releases](https://github.com/Aone-2025/TTEcho-music/releases) 下载最新的 `TTPlayerRebuild-Network-<日期>.zip`：
+
+1. 解压到任意可写目录（例如 `D:\TTPlayer-Echo`，不要放 `C:\Program Files`）；
+2. 双击 `TTPlayerRebuild.exe`；
+3. 首次启动会自动生成配置，随后在网页界面右上角登录酷狗账号即可。
+
+压缩包已包含主程序、`ttpcomm.dll`、`ttpres.dll`、MIT 插件、本地接口服务和 Node 运行时，**不需要**另外安装原版千千静听。默认界面由 `ttpres.dll` 提供；想换社区皮肤时，自行把皮肤放进 `Skin\` 即可。
 
 ## 功能
 
 - **保留原版皮肤框架**：播放列表窗口的外框、按钮、皮肤切换逻辑仍是千千静听；切换皮肤时网页内容不丢失，配色自动跟随皮肤 `PlayList` 的颜色。
 - **网络音乐页签**：推荐 / 播放 / 排行榜 / 搜索 / 电台，在播放列表窗口内直接使用。
-- **播放页**：显示当前正在播放的歌曲（高亮）和已播放历史（最新在前，自动去重，最多 300 首）；历史持久化到 `Music/data/history.json`，重启后仍在。
+- **播放页**：显示当前正在播放的歌曲（高亮）和已播放历史（最新在前，自动去重，最多 300 首）；历史持久化到 `Music/data/history.json`，重启后仍在。历史列表右键可“删除”当前歌曲或“删除全部”。
 - **右键菜单**：任意歌曲右键可播放、加入/移出“我喜欢”、加入账号里的“我的歌单”。
 - **登录与音质**：酷狗扫码 / 短信登录，支持标准 / 高品质 / 无损。
 - **千千缓存目录**：主播放器右键 → 千千选项 → 常规 → 千千缓存，可手动指定网络歌曲与歌词的缓存位置。
@@ -78,7 +88,10 @@ npm ci --omit=dev
 powershell -ExecutionPolicy Bypass -File packaging\build-release.ps1 `
   -Version 2026.12.09 `
   -NodeExe "D:\path\to\node.exe" `
-  -AddInDir "D:\path\to\AddIn"
+  -AddInDir "D:\path\to\AddIn" `
+  -SelfContained `
+  -TtpCommDll "D:\components\ttpcomm.dll" `
+  -TtpResDll "D:\components\ttpres.dll"
 ```
 
 脚本会：
@@ -87,24 +100,29 @@ powershell -ExecutionPolicy Bypass -File packaging\build-release.ps1 `
 2. 组装 `dist\TTPlayerRebuild-Network-<版本>\`；
 3. 生成 `dist\TTPlayerRebuild-Network-<版本>.zip` 与 `SHA256SUMS.txt`。
 
-Release 包**不包含**以下内容，需要用户自备：
+`-SelfContained` 会把 `-TtpCommDll` / `-TtpResDll` 指定的两个重建 DLL 复制到包根目录，使解压后的目录可以直接运行。它们来自上游官方重建项目：
 
-- `Skin\`（原版/社区皮肤，版权归各自作者）
-- `ttpcomm.dll`、`ttpres.dll`（千千静听运行库）
+- https://github.com/TTPlayerRebuild/TTPlayerComm （`ttpcomm.dll`）
+- https://github.com/TTPlayerRebuild/TTPlayerRes （`ttpres.dll`）
+
+不加 `-SelfContained` 时生成的是“精简包”，需要放进已有的千千静听目录使用。
+
+Release 包**不包含**以下内容：
+
+- `Skin\`（原版/社区皮肤，版权归各自作者；默认界面来自 `ttpres.dll`）
 - `Music\data\`（登录 Cookie、配置、历史）
 - `Music\Cache\`（歌曲缓存）
 - `PlayList\*.ttbl`（用户播放列表）
 
 ## 安装
 
-1. 准备一份**原版千千静听 5.7.9 安装目录**（至少包含 `Skin\`、`ttpcomm.dll`、`ttpres.dll`、`AddIn\`）。
-2. 把 Release 压缩包解压到该目录，覆盖前先备份原文件。
-3. 运行 `TTPlayerRebuild.exe`。
-4. 首次使用建议：
+1. 解压 Release 压缩包到任意可写目录。
+2. 运行 `TTPlayerRebuild.exe`。
+3. 首次使用建议：
    - 主播放器右键 → 千千选项 → 常规 → **千千缓存**，指定缓存目录；
    - 在播放列表窗口的网页界面里登录酷狗账号。
 
-如果本机已有原版安装，可以用脚本把运行资源收集到一个测试目录：
+如果需要把某台机器上的原版皮肤收集到测试目录，可以用：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File packaging\collect-assets.ps1 `
@@ -112,7 +130,7 @@ powershell -ExecutionPolicy Bypass -File packaging\collect-assets.ps1 `
   -Target "dist\TTPlayerRebuild-Network-2026.12.09"
 ```
 
-> 该脚本只用于本机自用，收集出来的原版资源**不要**再次分发。
+> 该脚本只用于本机自用；收集出来的皮肤等原版资源**不要**再次分发。
 
 ## 网络接口说明
 
@@ -124,6 +142,7 @@ powershell -ExecutionPolicy Bypass -File packaging\collect-assets.ps1 `
 - `src/` 等来自 Sonic853/TTPlayer 的代码仍为 **MIT**，原始许可证见 [LICENSES/TTPlayer-MIT.txt](LICENSES/TTPlayer-MIT.txt)，版权归 Sonic853 所有。
 - `Music/web/` 的部分界面与实现改编自 [hoowhoami/EchoMusic](https://github.com/hoowhoami/EchoMusic)（GPL-3.0）。
 - `Music/server/` 来自 KuGouMusicApi（MIT），见 [LICENSES/KuGouMusicApi-MIT.txt](LICENSES/KuGouMusicApi-MIT.txt)。
+- `ttpcomm.dll`、`ttpres.dll` 是 [TTPlayerComm](https://github.com/TTPlayerRebuild/TTPlayerComm) / [TTPlayerRes](https://github.com/TTPlayerRebuild/TTPlayerRes) 的官方重建构建，上游仓库暂未声明开源许可证；本项目与上游 Release 一样原样附带，未作修改。
 - Node.js、WebView2 等组件的许可证见 `LICENSES/`。
 
 ## 致谢

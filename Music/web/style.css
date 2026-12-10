@@ -218,6 +218,7 @@ button.primary:hover{filter:brightness(1.1)}
   border-radius:.5em;padding:.25em 0;box-shadow:0 10px 26px rgba(0,0,0,.45)}
 .ctxmenu .it{padding:.45em 1em;font-size:.9167em;color:var(--text);cursor:pointer;white-space:nowrap}
 .ctxmenu .it:hover{background:var(--hover);color:var(--accent)}
+.ctxmenu .sep{height:1px;margin:.25em 0;background:var(--line)}
 
 /* ---------- 加入歌单弹窗 ---------- */
 .pllist{max-height:16em;overflow-y:auto;margin:0 -.25em}

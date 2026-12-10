@@ -2586,6 +2586,40 @@ internal class Playback
 		}
 	}
 
+	// Removes one entry from the play history (matched by hash + album audio id).
+	public int RemoveHistory(string hash, long albumAudioId)
+	{
+		if (string.IsNullOrEmpty(hash))
+		{
+			return 0;
+		}
+		lock (Lock)
+		{
+			string key = hash.ToUpperInvariant() + "_" + albumAudioId;
+			int removed = History.RemoveAll((Track x) => TrackKey(x) == key);
+			if (removed > 0)
+			{
+				SaveHistory();
+			}
+			return removed;
+		}
+	}
+
+	// Clears the whole play history and reports how many entries were removed.
+	public int ClearHistory()
+	{
+		lock (Lock)
+		{
+			int count = History.Count;
+			if (count > 0)
+			{
+				History.Clear();
+				SaveHistory();
+			}
+			return count;
+		}
+	}
+
 	public Dictionary<string, object> StateJson()
 	{
 		Dictionary<string, object> dictionary = new Dictionary<string, object>();

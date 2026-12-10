@@ -42,8 +42,6 @@ internal class App : ApplicationContext
 
 	private Process NodeProc;
 
-	private NotifyIcon Tray;
-
 	private System.Windows.Forms.Timer DockTimer;
 
 	private System.Windows.Forms.Timer StateTimer;
@@ -159,61 +157,6 @@ internal class App : ApplicationContext
 		Dock = new DockHost(this, url);
 		Dock.SetBackColor(Skin.Current.Bg);
 		Log("dock created");
-		Tray = new NotifyIcon();
-		try
-		{
-			Tray.Icon = Icon.ExtractAssociatedIcon(TtExe);
-		}
-		catch
-		{
-			Tray.Icon = SystemIcons.Application;
-		}
-		Tray.Text = "Music · EchoMusic";
-		Tray.Visible = true;
-		ContextMenu contextMenu = new ContextMenu();
-		contextMenu.MenuItems.Add("打开音乐窗", delegate
-		{
-			ToggleBrowser();
-		});
-		contextMenu.MenuItems.Add("刷新音乐窗", delegate
-		{
-			if (Dock != null)
-			{
-				Dock.Reload();
-			}
-		});
-		contextMenu.MenuItems.Add("-");
-		contextMenu.MenuItems.Add("打开缓存目录", delegate
-		{
-			try
-			{
-				Process.Start("explorer.exe", CacheDir);
-			}
-			catch
-			{
-			}
-		});
-		contextMenu.MenuItems.Add("设置缓存目录…", delegate
-		{
-			ChooseCacheDir();
-		});
-		contextMenu.MenuItems.Add("缓存目录跟随千千静听", delegate
-		{
-			Cfg.CacheDirOverride = "";
-			Cfg.Save();
-			ResolveCacheDir();
-			Log("cache dir reset -> " + CacheDir);
-			ShowBalloon("缓存目录", "已改为跟随千千静听：" + CacheDir);
-		});
-		contextMenu.MenuItems.Add("退出 EchoMusic", delegate
-		{
-			Quit();
-		});
-		Tray.ContextMenu = contextMenu;
-		Tray.DoubleClick += delegate
-		{
-			ToggleBrowser();
-		};
 		DockTimer = new System.Windows.Forms.Timer();
 		DockTimer.Interval = 300;
 		DockTimer.Tick += delegate
@@ -735,46 +678,6 @@ internal class App : ApplicationContext
 		catch
 		{
 			return "";
-		}
-	}
-
-	private void ChooseCacheDir()
-	{
-		try
-		{
-			using FolderBrowserDialog folderBrowserDialog = new FolderBrowserDialog();
-			folderBrowserDialog.Description = "选择 EchoMusic 缓存目录（留空则跟随千千静听）";
-			folderBrowserDialog.SelectedPath = CacheDir;
-			folderBrowserDialog.ShowNewFolderButton = true;
-			if (folderBrowserDialog.ShowDialog() == DialogResult.OK)
-			{
-				Cfg.CacheDirOverride = folderBrowserDialog.SelectedPath;
-				Cfg.Save();
-				cacheDirChecked = DateTime.Now;
-				ResolveCacheDir();
-				Log("cache dir choose -> " + CacheDir);
-				ShowBalloon("缓存目录", CacheDir);
-			}
-		}
-		catch (Exception ex)
-		{
-			Log("choose cache dir failed: " + ex.Message);
-		}
-	}
-
-	private void ShowBalloon(string title, string text)
-	{
-		try
-		{
-			if (Tray != null)
-			{
-				Tray.BalloonTipTitle = title;
-				Tray.BalloonTipText = text;
-				Tray.ShowBalloonTip(2500);
-			}
-		}
-		catch
-		{
 		}
 	}
 

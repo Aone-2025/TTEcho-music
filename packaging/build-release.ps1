@@ -1,12 +1,14 @@
 # Assembles a release folder and zip for TTPlayer-Echo.
-# The package never contains original TTPlayer skins, ttpcomm.dll, ttpres.dll,
-# user data or caches. Users must own a legal original installation.
+# The package never contains original TTPlayer skins, user data or caches.
+# With -SelfContained it also bundles the rebuilt runtime DLLs (ttpcomm.dll,
+# ttpres.dll) so the extracted folder runs without an existing installation.
 #
 # Examples:
 #   powershell -ExecutionPolicy Bypass -File packaging\build-release.ps1 -Version 2026.12.09
 #   powershell -ExecutionPolicy Bypass -File packaging\build-release.ps1 -Version 2026.12.09 `
 #       -CppExe build\Release\TTPlayerRebuild.exe -NodeExe C:\node\node.exe `
-#       -AddInDir C:\TTPlayer\AddIn -NodeModulesDir Music\server\node_modules
+#       -AddInDir C:\TTPlayer\AddIn -NodeModulesDir Music\server\node_modules `
+#       -SelfContained -TtpCommDll C:\comp\ttpcomm.dll -TtpResDll C:\comp\ttpres.dll
 [CmdletBinding()]
 param(
     [string]$Version = (Get-Date -Format 'yyyy.MM.dd'),
@@ -17,6 +19,9 @@ param(
     [string]$NodeExe = '',
     [string]$NodeModulesDir = '',
     [string]$AddInDir = '',
+    [string]$TtpCommDll = '',
+    [string]$TtpResDll = '',
+    [switch]$SelfContained,
     [string]$WithAssets = '',
     [string]$OutputRoot = '',
     [switch]$SkipZip
@@ -165,12 +170,34 @@ if ($AddInDir -and (Test-Path -LiteralPath $AddInDir)) {
     }
 }
 
-# docs / licenses
+# rebuilt runtime DLLs (ttpcomm.dll / ttpres.dll)
+function Copy-RuntimeDll([string]$name, [string]$path, [string]$expectedDescription) {
+    if (-not $path) { return }
+    if (-not (Test-Path -LiteralPath $path)) { throw "$name not found: $path" }
+    if ((Split-Path -Leaf $path) -ne $name) { throw "Expected a file named $name, got: $path" }
+    $info = (Get-Item -LiteralPath $path).VersionInfo
+    if ($expectedDescription -and $info.FileDescription -and $info.FileDescription -notlike "*$expectedDescription*") {
+        Write-Warning "$name description is '$($info.FileDescription)', expected something like '$expectedDescription'."
+    }
+    Copy-Item -LiteralPath $path -Destination (Join-Path $stage $name) -Force
+    Write-Host ("Runtime DLL: {0} {1} SHA256 {2}" -f $name, $info.FileVersion, (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant())
+}
+
+if ($SelfContained) {
+    if (-not $TtpCommDll -or -not $TtpResDll) {
+        throw '-SelfContained requires both -TtpCommDll and -TtpResDll (official rebuilds from TTPlayerRebuild/TTPlayerComm and TTPlayerRebuild/TTPlayerRes).'
+    }
+}
+Copy-RuntimeDll 'ttpcomm.dll' $TtpCommDll 'common library'
+Copy-RuntimeDll 'ttpres.dll' $TtpResDll ''
+
+
 Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination (Join-Path $stage 'LICENSE.txt') -Force
 Copy-Item -LiteralPath (Join-Path $root 'THIRD_PARTY_NOTICES.md') -Destination (Join-Path $stage 'THIRD_PARTY_NOTICES.md') -Force
 $readmeFirst = Join-Path $PSScriptRoot 'README-FIRST.txt'
 if (Test-Path -LiteralPath $readmeFirst) {
-    Copy-Item -LiteralPath $readmeFirst -Destination (Join-Path $stage '使用说明.txt') -Force
+    # ASCII file name keeps the zip portable across system code pages.
+    Copy-Item -LiteralPath $readmeFirst -Destination (Join-Path $stage 'README-FIRST.txt') -Force
 }
 Set-Content -LiteralPath (Join-Path $stage 'version.txt') -Value "TTPlayer-Echo $Version`r`nbuilt $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" -Encoding UTF8
 

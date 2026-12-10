@@ -94,6 +94,12 @@ internal class HttpServer
 			case "/history":
 				Json(ctx, app.Player.HistoryJson());
 				break;
+			case "/history/remove":
+				HistoryRemove(ctx);
+				break;
+			case "/history/clear":
+				HistoryClear(ctx);
+				break;
 			case "/skin":
 				Skin(ctx);
 				break;
@@ -206,6 +212,49 @@ internal class HttpServer
 		ctx.Response.Headers["Cache-Control"] = "no-store";
 		ctx.Response.ContentLength64 = bytes.Length;
 		ctx.Response.OutputStream.Write(bytes, 0, bytes.Length);
+	}
+
+	private void HistoryRemove(HttpListenerContext ctx)
+	{
+		Dictionary<string, object> body = null;
+		try
+		{
+			body = ReadJson(ctx);
+		}
+		catch
+		{
+		}
+		string hash = ((body != null && body.ContainsKey("hash")) ? Api.Str(body["hash"]) : "").Trim();
+		if (hash.Length == 0)
+		{
+			hash = QueryParam(ctx, "hash").Trim();
+		}
+		if (hash.Length == 0)
+		{
+			Error(ctx, "缺少 hash 参数");
+			return;
+		}
+		long albumAudioId = 0L;
+		if (body != null && body.ContainsKey("albumAudioId"))
+		{
+			albumAudioId = Api.Num(body["albumAudioId"]);
+		}
+		else
+		{
+			long.TryParse(QueryParam(ctx, "albumAudioId"), out albumAudioId);
+		}
+		int removed = app.Player.RemoveHistory(hash, albumAudioId);
+		Dictionary<string, object> dictionary = Ok(b: true);
+		dictionary["removed"] = removed;
+		Json(ctx, dictionary);
+	}
+
+	private void HistoryClear(HttpListenerContext ctx)
+	{
+		int removed = app.Player.ClearHistory();
+		Dictionary<string, object> dictionary = Ok(b: true);
+		dictionary["removed"] = removed;
+		Json(ctx, dictionary);
 	}
 
 	private void LaunchCopy(HttpListenerContext ctx)
