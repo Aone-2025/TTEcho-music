@@ -898,12 +898,115 @@ internal class SkinWatcher
 		obj.Line = Blend(num6, num, 0.8);
 		obj.Hover = Blend(num6, num, 0.9);
 		obj.Dark = Luma(num) < 128.0;
-		// The music UI is docked inside the playlist window, so its palette
-		// must follow the playlist colours (Color_Bkgnd / Color_Bkgnd2 /
-		// Color_Text / Color_Hilight) rather than the lyric window colours.
-		// ReadSkinPackage/ReadSkinXml already resolve Bg/Text from PlayList.xml,
-		// including the built-in default profile.
+		// 千千选项 → 歌词秀 的字体/颜色优先于皮肤播放列表配色：网络音乐窗口
+		// 要和歌词窗口保持一致。XML 里没有写这些属性时（CLR_INVALID）再退回
+		// 皮肤 Lyric.xml 声明的颜色，最后才保留播放列表配色。
+		string lyricTag = LyricElement(ReadXml());
+		if (lyricTag.Length > 0)
+		{
+			int lyricText = TagColor(lyricTag, "TextColor", -1);
+			int lyricAccent = TagColor(lyricTag, "HilightColor", -1);
+			int lyricBg = TagColor(lyricTag, "BkgndColor", -1);
+			if (lyricText < 0 && skinPalette != null)
+			{
+				lyricText = skinPalette.LyricText;
+			}
+			if (lyricAccent < 0 && skinPalette != null)
+			{
+				lyricAccent = skinPalette.LyricAccent;
+			}
+			if (lyricBg < 0 && skinPalette != null)
+			{
+				lyricBg = skinPalette.LyricBg;
+			}
+			if (lyricBg >= 0)
+			{
+				obj.Bg = lyricBg;
+			}
+			if (lyricText >= 0)
+			{
+				obj.Text = lyricText;
+			}
+			if (lyricAccent >= 0)
+			{
+				obj.Accent = lyricAccent;
+			}
+			if (lyricBg >= 0 || lyricText >= 0 || lyricAccent >= 0)
+			{
+				obj.Bg2 = Shift(obj.Bg, (Luma(obj.Bg) < 128.0) ? 7 : (-7));
+				obj.Sub = Blend(obj.Text, obj.Bg, 0.42);
+				obj.Line = Blend(obj.Text, obj.Bg, 0.8);
+				obj.Hover = Blend(obj.Text, obj.Bg, 0.9);
+				obj.Dark = Luma(obj.Bg) < 128.0;
+			}
+			ParseLogFont(TagString(lyricTag, "Font"), out obj.LyricFontFace, out obj.LyricFontSize, out obj.LyricFontWeight, out obj.LyricFontItalic);
+		}
 		return obj;
+	}
+
+	private static string LyricElement(string xml)
+	{
+		if (string.IsNullOrEmpty(xml))
+		{
+			return "";
+		}
+		Match match = Regex.Match(xml, "<Lyric\\b[^>]*>", RegexOptions.IgnoreCase);
+		return match.Success ? match.Value : "";
+	}
+
+	private static string TagString(string tag, string name)
+	{
+		Match match = Regex.Match(tag, "\\b" + name + "\\s*=\\s*\"([^\"]*)\"", RegexOptions.IgnoreCase);
+		return match.Success ? match.Groups[1].Value : "";
+	}
+
+	private static int TagColor(string tag, string name, int fallback)
+	{
+		string text = TagString(tag, name).Trim();
+		if (text.StartsWith("#", StringComparison.Ordinal))
+		{
+			text = text.Substring(1);
+		}
+		if (text.Length == 0 || text.Length > 6)
+		{
+			return fallback;
+		}
+		if (!int.TryParse(text, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var result))
+		{
+			return fallback;
+		}
+		return result;
+	}
+
+	private static void ParseLogFont(string text, out string face, out int size, out int weight, out bool italic)
+	{
+		face = "";
+		size = 0;
+		weight = 0;
+		italic = false;
+		if (string.IsNullOrEmpty(text))
+		{
+			return;
+		}
+		string[] parts = text.Split(new char[1] { ',' }, 14);
+		if (parts.Length < 14)
+		{
+			return;
+		}
+		if (int.TryParse(parts[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var height))
+		{
+			size = Math.Abs(height);
+		}
+		if (int.TryParse(parts[4].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var num))
+		{
+			weight = num;
+		}
+		italic = parts[5].Trim() == "1";
+		face = parts[13].Trim();
+		if (size <= 0)
+		{
+			size = 0;
+		}
 	}
 
 	private SkinPalette ReadSkinPackage(string name)

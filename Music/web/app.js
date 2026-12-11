@@ -1347,11 +1347,12 @@ function loadSession() {
   });
 }
 
-/* ---------------- 皮肤：跟随千千静听 ---------------- */
+/* ---------------- 皮肤 / 歌词秀字体：跟随千千静听 ---------------- */
 var skinVer = '';
 function applySkin(s) {
   if (!s || !s.bg) return;
-  var v = [s.name, s.bg, s.bg2, s.text, s.sub, s.accent].join('|');
+  var v = [s.name, s.bg, s.bg2, s.text, s.sub, s.accent,
+    s.fontFace, s.fontSize, s.fontWeight, s.fontItalic].join('|');
   if (v === skinVer) return;
   skinVer = v;
   var r = document.documentElement.style;
@@ -1362,6 +1363,22 @@ function applySkin(s) {
   r.setProperty('--accent', s.accent || '#35d0a5');
   r.setProperty('--line', s.line || s.bg2 || s.bg);
   r.setProperty('--hover', s.hover || s.bg2 || s.bg);
+  // 千千选项 → 歌词秀：字体、字号、颜色同样作用于网络音乐窗口。
+  if (s.fontFace) {
+    var face = String(s.fontFace).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    r.setProperty('--font-family', '"' + face + '",Tahoma,"宋体",SimSun,"Microsoft YaHei",sans-serif');
+  } else {
+    r.removeProperty('--font-family');
+  }
+  if (s.fontSize > 0) {
+    var scale = Math.max(0.6, Math.min(2, s.fontSize / 12));
+    r.setProperty('--font-scale', scale.toFixed(4));
+  } else {
+    r.removeProperty('--font-scale');
+  }
+  if (s.fontWeight > 0) r.setProperty('--font-weight', String(s.fontWeight));
+  else r.removeProperty('--font-weight');
+  r.setProperty('--font-style', s.fontItalic ? 'italic' : 'normal');
   try { document.body.style.background = s.bg; } catch (e) { }
 }
 function refreshSkin() {
