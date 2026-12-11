@@ -1347,7 +1347,7 @@ function loadSession() {
   });
 }
 
-/* ---------------- 皮肤 / 歌词秀字体：跟随千千静听 ---------------- */
+/* ---------------- 皮肤 / 播放列表字体：跟随千千静听 ---------------- */
 var skinVer = '';
 function applySkin(s) {
   if (!s || !s.bg) return;
@@ -1363,7 +1363,7 @@ function applySkin(s) {
   r.setProperty('--accent', s.accent || '#35d0a5');
   r.setProperty('--line', s.line || s.bg2 || s.bg);
   r.setProperty('--hover', s.hover || s.bg2 || s.bg);
-  // 千千选项 → 歌词秀：字体、字号、颜色同样作用于网络音乐窗口。
+  // 千千选项 → 播放列表：字体、字号、颜色同样作用于网络音乐窗口。
   if (s.fontFace) {
     var face = String(s.fontFace).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
     r.setProperty('--font-family', '"' + face + '",Tahoma,"宋体",SimSun,"Microsoft YaHei",sans-serif');

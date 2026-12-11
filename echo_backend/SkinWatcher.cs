@@ -898,59 +898,57 @@ internal class SkinWatcher
 		obj.Line = Blend(num6, num, 0.8);
 		obj.Hover = Blend(num6, num, 0.9);
 		obj.Dark = Luma(num) < 128.0;
-		// 千千选项 → 歌词秀 的字体/颜色优先于皮肤播放列表配色：网络音乐窗口
-		// 要和歌词窗口保持一致。XML 里没有写这些属性时（CLR_INVALID）再退回
-		// 皮肤 Lyric.xml 声明的颜色，最后才保留播放列表配色。
-		string lyricTag = LyricElement(ReadXml());
-		if (lyricTag.Length > 0)
+		// 千千选项 → 播放列表 的字体/颜色优先：网络音乐窗口就嵌在播放列表
+		// 窗口里，颜色和字体必须和用户在该页设置的完全一致。XML 属性缺失时
+		// 保留皮肤 PlayList.xml 已解析出的配色。
+		string playlistTag = ElementTag(ReadXml(), "PlayList");
+		if (playlistTag.Length > 0)
 		{
-			int lyricText = TagColor(lyricTag, "TextColor", -1);
-			int lyricAccent = TagColor(lyricTag, "HilightColor", -1);
-			int lyricBg = TagColor(lyricTag, "BkgndColor", -1);
-			if (lyricText < 0 && skinPalette != null)
+			int listBg = TagColor(playlistTag, "Color_Bkgnd", -1);
+			int listBg2 = TagColor(playlistTag, "Color_Bkgnd2", -1);
+			int listText = TagColor(playlistTag, "Color_Text", -1);
+			int listAccent = TagColor(playlistTag, "Color_Hilight", -1);
+			int listSub = TagColor(playlistTag, "Color_Duration", -1);
+			if (listAccent < 0)
 			{
-				lyricText = skinPalette.LyricText;
+				listAccent = TagColor(playlistTag, "Color_Select", -1);
 			}
-			if (lyricAccent < 0 && skinPalette != null)
+			if (listAccent < 0 && skinPalette != null)
 			{
-				lyricAccent = skinPalette.LyricAccent;
+				listAccent = skinPalette.Accent;
 			}
-			if (lyricBg < 0 && skinPalette != null)
+			if (listBg >= 0)
 			{
-				lyricBg = skinPalette.LyricBg;
+				obj.Bg = listBg;
 			}
-			if (lyricBg >= 0)
+			if (listText >= 0)
 			{
-				obj.Bg = lyricBg;
+				obj.Text = listText;
 			}
-			if (lyricText >= 0)
+			if (listAccent >= 0)
 			{
-				obj.Text = lyricText;
+				obj.Accent = listAccent;
 			}
-			if (lyricAccent >= 0)
+			if (listBg >= 0 || listText >= 0 || listAccent >= 0)
 			{
-				obj.Accent = lyricAccent;
-			}
-			if (lyricBg >= 0 || lyricText >= 0 || lyricAccent >= 0)
-			{
-				obj.Bg2 = Shift(obj.Bg, (Luma(obj.Bg) < 128.0) ? 7 : (-7));
-				obj.Sub = Blend(obj.Text, obj.Bg, 0.42);
+				obj.Bg2 = ((listBg2 >= 0 && Dist(listBg2, obj.Bg) >= 4) ? listBg2 : Shift(obj.Bg, (Luma(obj.Bg) < 128.0) ? 7 : (-7)));
+				obj.Sub = ((listSub >= 0 && Contrast(listSub, obj.Bg) >= 2.1) ? listSub : Blend(obj.Text, obj.Bg, 0.42));
 				obj.Line = Blend(obj.Text, obj.Bg, 0.8);
 				obj.Hover = Blend(obj.Text, obj.Bg, 0.9);
 				obj.Dark = Luma(obj.Bg) < 128.0;
 			}
-			ParseLogFont(TagString(lyricTag, "Font"), out obj.LyricFontFace, out obj.LyricFontSize, out obj.LyricFontWeight, out obj.LyricFontItalic);
+			ParseLogFont(TagString(playlistTag, "Font"), out obj.FontFace, out obj.FontSize, out obj.FontWeight, out obj.FontItalic);
 		}
 		return obj;
 	}
 
-	private static string LyricElement(string xml)
+	private static string ElementTag(string xml, string name)
 	{
 		if (string.IsNullOrEmpty(xml))
 		{
 			return "";
 		}
-		Match match = Regex.Match(xml, "<Lyric\\b[^>]*>", RegexOptions.IgnoreCase);
+		Match match = Regex.Match(xml, "<" + name + "\\b[^>]*>", RegexOptions.IgnoreCase);
 		return match.Success ? match.Value : "";
 	}
 

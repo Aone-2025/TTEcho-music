@@ -20,22 +20,21 @@ internal class SkinPalette
 
 	public bool Dark = true;
 
-	// Lyric window colours/font.  The Music window follows the lyric-window
-	// options (千千选项 → 歌词秀), so these values override the playlist
-	// palette whenever the settings file provides them.
+	// Lyric skin colours kept as a fallback for the web palette.
 	public int LyricBg = -1;
 
 	public int LyricText = -1;
 
 	public int LyricAccent = -1;
 
-	public string LyricFontFace = "";
+	// Font from 千千选项 → 播放列表, applied to the whole music window.
+	public string FontFace = "";
 
-	public int LyricFontSize = 0;
+	public int FontSize = 0;
 
-	public int LyricFontWeight = 0;
+	public int FontWeight = 0;
 
-	public bool LyricFontItalic = false;
+	public bool FontItalic = false;
 
 	public string Json()
 	{
@@ -49,10 +48,10 @@ internal class SkinPalette
 		stringBuilder.Append("\"line\":\"").Append(Hex(Line)).Append("\",");
 		stringBuilder.Append("\"hover\":\"").Append(Hex(Hover)).Append("\",");
 		stringBuilder.Append("\"dark\":").Append(Dark ? "true" : "false").Append(",");
-		stringBuilder.Append("\"fontFace\":\"").Append(Esc(LyricFontFace)).Append("\",");
-		stringBuilder.Append("\"fontSize\":").Append(LyricFontSize).Append(",");
-		stringBuilder.Append("\"fontWeight\":").Append(LyricFontWeight).Append(",");
-		stringBuilder.Append("\"fontItalic\":").Append(LyricFontItalic ? "true" : "false");
+		stringBuilder.Append("\"fontFace\":\"").Append(Esc(FontFace)).Append("\",");
+		stringBuilder.Append("\"fontSize\":").Append(FontSize).Append(",");
+		stringBuilder.Append("\"fontWeight\":").Append(FontWeight).Append(",");
+		stringBuilder.Append("\"fontItalic\":").Append(FontItalic ? "true" : "false");
 		stringBuilder.Append("}");
 		return stringBuilder.ToString();
 	}

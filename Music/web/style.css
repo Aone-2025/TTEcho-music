@@ -24,14 +24,14 @@
  * 150% 屏约 7.98px（最终渲染 ≈ 18 物理像素，与主窗口宋体一致）。旧下限
  * 8.5px 会把它顶成 8.5 导致字号偏大 6%，故降到 7.5px；100% 屏不受影响。
  */
-/* 根字号在面板自适应结果上再乘以歌词秀字号比例（歌词字体 12px = 1.0） */
+/* 根字号在面板自适应结果上再乘以播放列表字号比例（列表字体 12px = 1.0） */
 html{font-size:calc(clamp(7.5px, min(2.85vh, 2.7vw), var(--fsmax, 12px)) * var(--font-scale, 1))}
 
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden}
 body{
   background:transparent;color:var(--text);
-  /* 字体/字号跟随 千千选项 → 歌词秀；没有下发时保持原来的 Tahoma/宋体组合 */
+  /* 字体/字号跟随 千千选项 → 播放列表；没有下发时保持原来的 Tahoma/宋体组合 */
   font-family:var(--font-family, Tahoma,"宋体",SimSun,"Microsoft YaHei",sans-serif);
   font-size:1em;font-weight:var(--font-weight, 400);font-style:var(--font-style, normal);
   line-height:1.45;
