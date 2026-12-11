@@ -920,6 +920,9 @@ private:
     void ShowNetworkDownloads();
     [[nodiscard]] bool BrowserAvailable() const noexcept;
     [[nodiscard]] HWND MusicBrowserWindow() const noexcept;
+    [[nodiscard]] bool PlaylistToolbarLocked() const noexcept;
+    void SetNetworkWebTab(int tab);
+    void ApplyPlaylistToolbarLock();
     bool ConfigureMusicBrowser();
     void UpdateMusicBrowserSkin(bool restore_bounds = false);
     void ShowMusicBrowser(uint32_t view);
@@ -1322,6 +1325,8 @@ private:
     std::optional<size_t> playlist_toolbar_hover_;
     HWND playlist_mouse_tracking_window_{};
     std::optional<POINT> playlist_toolbar_menu_return_point_;
+    // -1 until the page reports; 1 only while the network play tab is shown.
+    int network_web_tab_{-1};
     bool playlist_close_hover_{};
     bool playlist_close_pressed_{};
     int equalizer_hover_{};

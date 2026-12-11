@@ -3074,6 +3074,10 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wparam, LPARAM lparam) 
         }
         return 0;
     }
+    if (message == kMsgNetworkWebTab) {
+        SetNetworkWebTab(static_cast<int>(wparam));
+        return 0;
+    }
     if (message == kMsgMediaLibraryReady)
         return ApplyMediaLibraryIndex(lparam);
     if (message == kMsgMediaLibraryChanged)

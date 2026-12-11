@@ -76,6 +76,8 @@ internal static class N
 
 	public const uint WM_APP_ECHO_WHEEL = 33041u;
 
+	public const uint WM_APP_NETWORK_WEB_TAB = 33696u;
+
 	[DllImport("user32.dll", CharSet = CharSet.Unicode)]
 	public static extern IntPtr FindWindowW(string cls, string title);
 

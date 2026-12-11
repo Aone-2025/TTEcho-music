@@ -115,6 +115,9 @@ constexpr UINT kMsgPlaylistInfoReady = WM_APP + 0x313;
 constexpr UINT kMsgExtensionCorrection = WM_APP + 0x316;
 constexpr UINT kMsgDeferredFileImport = WM_APP + 0x37c;
 constexpr UINT kMsgOsuLibraryReady = WM_APP + 0x39f;
+// The network page reports its active tab here.  The playlist window keeps
+// the native toolbar locked unless the page is showing the play tab.
+constexpr UINT kMsgNetworkWebTab = WM_APP + 0x3a0;
 // A directory walk never calls back into PlayerWindow.  Its immutable result
 // is handed to the UI thread with this message and discarded when a newer
 // refresh generation has superseded it.

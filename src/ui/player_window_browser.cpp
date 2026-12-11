@@ -213,6 +213,7 @@ bool PlayerWindow::ConfigureMusicBrowser() {
     browser_state_applying_ = false;
     if (FAILED(result)) return false;
     UpdateMusicBrowserSkin();
+    ApplyPlaylistToolbarLock();
     return true;
 }
 

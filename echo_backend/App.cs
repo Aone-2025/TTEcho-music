@@ -631,6 +631,15 @@ internal class App : ApplicationContext
 		}
 	}
 
+	public void SetNetworkTab(int tab)
+	{
+		IntPtr intPtr = N.FindTopWindow("TTPlayer_PlayerWnd");
+		if (!(intPtr == IntPtr.Zero))
+		{
+			N.PostMessageW(intPtr, N.WM_APP_NETWORK_WEB_TAB, (IntPtr)tab, IntPtr.Zero);
+		}
+	}
+
 	public void ResolveCacheDir()
 	{
 		string text = ((Cfg != null) ? (Cfg.CacheDirOverride ?? "") : "").Trim();

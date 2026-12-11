@@ -3724,6 +3724,7 @@ void PlayerWindow::UpdatePlaylistToolRects() {
         if (it->first != kPlaylistToolFirst + 7)
             SetWindowPos(it->second, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     park_unused();
+    ApplyPlaylistToolbarLock();
 }
 
 std::vector<std::pair<size_t, size_t>> PlayerWindow::VisiblePlaylistInfoRanges() const {
@@ -4049,7 +4050,47 @@ std::optional<size_t> PlayerWindow::PlaylistListInsertionAt(POINT point) const {
         ? std::optional<size_t>{insertion} : std::nullopt;
 }
 
+bool PlayerWindow::PlaylistToolbarLocked() const noexcept {
+    // Locally owned playlists stay fully usable when no network page exists.
+    // EchoBackend reparents its WinForms "EchoMusic" form directly under the
+    // playlist window, so its presence is the reliable marker; BrowserAvailable()
+    // refers to the optional ttpcomm browser and can stay false meanwhile.
+    const bool network_surface = BrowserAvailable() ||
+        (playlist_window_ && IsWindow(playlist_window_) &&
+         FindWindowExW(playlist_window_, nullptr, nullptr, L"EchoMusic") != nullptr);
+    return network_surface && network_web_tab_ != 1;
+}
+
+void PlayerWindow::SetNetworkWebTab(int tab) {
+    const int normalized = tab == 1 ? 1 : 0;
+    if (network_web_tab_ == normalized) return;
+    network_web_tab_ = normalized;
+    ApplyPlaylistToolbarLock();
+}
+
+void PlayerWindow::ApplyPlaylistToolbarLock() {
+    const bool locked = PlaylistToolbarLocked();
+    if (locked) {
+        playlist_toolbar_hover_.reset();
+        playlist_toolbar_menu_return_point_.reset();
+    }
+    for (const auto& [identifier, control] : playlist_tool_controls_) {
+        if (identifier == kPlaylistToolFirst + 7) continue;
+        if (control && IsWindow(control))
+            EnableWindow(control, locked ? FALSE : TRUE);
+    }
+    if (playlist_window_ && IsWindow(playlist_window_)) {
+        InvalidateRect(playlist_window_, nullptr, FALSE);
+        for (const auto& [identifier, control] : playlist_tool_controls_) {
+            if (identifier == kPlaylistToolFirst + 7) continue;
+            if (control && IsWindow(control))
+                InvalidateRect(control, nullptr, FALSE);
+        }
+    }
+}
+
 std::optional<size_t> PlayerWindow::PlaylistToolbarButtonAt(POINT point) const {
+    if (PlaylistToolbarLocked()) return std::nullopt;
     if (!skin_ || !skin_->Playlist().valid) return std::nullopt;
     RECT client{};
     GetClientRect(playlist_window_, &client);
@@ -4814,6 +4855,28 @@ void PlayerWindow::PaintPlaylist(HDC dc) const {
             }
 
         }
+    }
+
+    if (PlaylistToolbarLocked() && !IsRectEmpty(&metrics.toolbar)) {
+        const int overlay_width = metrics.toolbar.right - metrics.toolbar.left;
+        const int overlay_height = metrics.toolbar.bottom - metrics.toolbar.top;
+        const HDC overlay = CreateCompatibleDC(canvas);
+        const HBITMAP bitmap = overlay
+            ? CreateCompatibleBitmap(canvas, overlay_width, overlay_height) : nullptr;
+        if (overlay && bitmap) {
+            const HGDIOBJ old_bitmap = SelectObject(overlay, bitmap);
+            const RECT bounds{0, 0, overlay_width, overlay_height};
+            const HBRUSH brush = CreateSolidBrush(settings_.playlist.background_color);
+            FillRect(overlay, &bounds, brush);
+            DeleteObject(brush);
+            BLENDFUNCTION blend{AC_SRC_OVER, 0, 150, 0};
+            AlphaBlend(canvas, metrics.toolbar.left, metrics.toolbar.top,
+                       overlay_width, overlay_height, overlay, 0, 0,
+                       overlay_width, overlay_height, blend);
+            SelectObject(overlay, old_bitmap);
+        }
+        if (bitmap) DeleteObject(bitmap);
+        if (overlay) DeleteDC(overlay);
     }
 
     if (layout.close.image) {
@@ -7079,7 +7142,7 @@ bool PlayerWindow::HandlePlaylistSendToCommand(UINT command) {
 }
 
 void PlayerWindow::InvokePlaylistToolbar(size_t button, POINT screen_point) {
-    if (button >= 7) return;
+    if (button >= 7 || PlaylistToolbarLocked()) return;
     playlist_send_to_catalog_.Clear();
     HMENU menu = DetachPopup(i18n::LoadMenu(ResourceModule(),
         MAKEINTRESOURCEW(kMenuPlaylistToolbar)), static_cast<int>(button));

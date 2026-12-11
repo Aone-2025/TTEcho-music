@@ -216,7 +216,16 @@ function setTab(tab) {
   render();
 }
 
+var reportedTab = '';
+/* 把当前页签报给宿主：只有“播放”页解锁歌单窗口底部的原生工具栏。 */
+function reportTab() {
+  if (reportedTab === S.tab) return;
+  reportedTab = S.tab;
+  post('/tab', { tab: S.tab });
+}
+
 function render() {
+  reportTab();
   var v = $('#view');
   v.innerHTML = '';
   if (S.tab === 'rec') renderRec(v);

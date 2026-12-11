@@ -100,6 +100,9 @@ internal class HttpServer
 			case "/history/clear":
 				HistoryClear(ctx);
 				break;
+			case "/tab":
+				NetworkTab(ctx);
+				break;
 			case "/skin":
 				Skin(ctx);
 				break;
@@ -255,6 +258,25 @@ internal class HttpServer
 		Dictionary<string, object> dictionary = Ok(b: true);
 		dictionary["removed"] = removed;
 		Json(ctx, dictionary);
+	}
+
+	private void NetworkTab(HttpListenerContext ctx)
+	{
+		Dictionary<string, object> body = null;
+		try
+		{
+			body = ReadJson(ctx);
+		}
+		catch
+		{
+		}
+		string tab = ((body != null && body.ContainsKey("tab")) ? Api.Str(body["tab"]) : "").Trim();
+		if (tab.Length == 0)
+		{
+			tab = QueryParam(ctx, "tab").Trim();
+		}
+		app.SetNetworkTab(string.Equals(tab, "play", StringComparison.OrdinalIgnoreCase) ? 1 : 0);
+		Json(ctx, Ok(b: true));
 	}
 
 	private void LaunchCopy(HttpListenerContext ctx)
