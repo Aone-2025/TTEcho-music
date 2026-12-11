@@ -898,45 +898,14 @@ internal class SkinWatcher
 		obj.Line = Blend(num6, num, 0.8);
 		obj.Hover = Blend(num6, num, 0.9);
 		obj.Dark = Luma(num) < 128.0;
-		// 千千选项 → 播放列表 的字体/颜色优先：网络音乐窗口就嵌在播放列表
-		// 窗口里，颜色和字体必须和用户在该页设置的完全一致。XML 属性缺失时
-		// 保留皮肤 PlayList.xml 已解析出的配色。
+		// 颜色必须来自当前皮肤包自己的 PlayList.xml（ReadSkinPackage /
+		// ReadSkinXml 已解析到 obj.Bg/Text/Accent），这样换肤时网络音乐窗口
+		// 的背景和样式会和主窗口一起变化。千千选项里的 Color_* 是播放列表的
+		// 固定配色，换肤时不会跟着改，不能覆盖皮肤配色，否则窗口会一直停在
+		// 旧皮肤的颜色上。字体仍沿用 千千选项 → 播放列表 的设置。
 		string playlistTag = ElementTag(ReadXml(), "PlayList");
 		if (playlistTag.Length > 0)
 		{
-			int listBg = TagColor(playlistTag, "Color_Bkgnd", -1);
-			int listBg2 = TagColor(playlistTag, "Color_Bkgnd2", -1);
-			int listText = TagColor(playlistTag, "Color_Text", -1);
-			int listAccent = TagColor(playlistTag, "Color_Hilight", -1);
-			int listSub = TagColor(playlistTag, "Color_Duration", -1);
-			if (listAccent < 0)
-			{
-				listAccent = TagColor(playlistTag, "Color_Select", -1);
-			}
-			if (listAccent < 0 && skinPalette != null)
-			{
-				listAccent = skinPalette.Accent;
-			}
-			if (listBg >= 0)
-			{
-				obj.Bg = listBg;
-			}
-			if (listText >= 0)
-			{
-				obj.Text = listText;
-			}
-			if (listAccent >= 0)
-			{
-				obj.Accent = listAccent;
-			}
-			if (listBg >= 0 || listText >= 0 || listAccent >= 0)
-			{
-				obj.Bg2 = ((listBg2 >= 0 && Dist(listBg2, obj.Bg) >= 4) ? listBg2 : Shift(obj.Bg, (Luma(obj.Bg) < 128.0) ? 7 : (-7)));
-				obj.Sub = ((listSub >= 0 && Contrast(listSub, obj.Bg) >= 2.1) ? listSub : Blend(obj.Text, obj.Bg, 0.42));
-				obj.Line = Blend(obj.Text, obj.Bg, 0.8);
-				obj.Hover = Blend(obj.Text, obj.Bg, 0.9);
-				obj.Dark = Luma(obj.Bg) < 128.0;
-			}
 			ParseLogFont(TagString(playlistTag, "Font"), out obj.FontFace, out obj.FontSize, out obj.FontWeight, out obj.FontItalic);
 		}
 		return obj;
