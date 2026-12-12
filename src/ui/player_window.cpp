@@ -3485,6 +3485,12 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wparam, LPARAM lparam) 
         break;
     case WM_CAPTURECHANGED:
         if (skin_) {
+            // A playlist frame resize keeps its gesture while the button is
+            // held even when the embedded page steals the capture briefly.
+            if (dragging_skin_background_ && skin_drag_window_ &&
+                skin_drag_window_ != window_ &&
+                (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0)
+                return 0;
             if (!captured_skin_slider_.empty()) {
                 const auto slider = std::exchange(captured_skin_slider_, {});
                 if (slider == L"volume" && main_skin_sliders_[slider].dragging)
@@ -3520,6 +3526,10 @@ LRESULT PlayerWindow::HandleMessage(UINT message, WPARAM wparam, LPARAM lparam) 
         break;
     case WM_CANCELMODE:
         if (skin_) {
+            if (dragging_skin_background_ && skin_drag_window_ &&
+                skin_drag_window_ != window_ &&
+                (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0)
+                return 0;
             if (pressed_skin_element_ == L"volume" || pressed_skin_element_ == L"progress")
                 SetSliderStatus({});
             const auto cancelled = std::exchange(pressed_skin_element_, {});

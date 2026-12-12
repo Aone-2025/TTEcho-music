@@ -159,6 +159,12 @@ constexpr UINT_PTR kSkinMenuToolTipTimer = 0x215;
 // separate from every main-window animation timer above.
 constexpr UINT_PTR kPlaylistScrollbarRepeatTimer = 0x216;
 constexpr UINT_PTR kPlaylistMarqueeTimer = 0x217;
+// While the frame border is dragged the docked music page (a child owned by
+// the helper process) can take the mouse capture; the playlist window then
+// stops receiving moves.  A short timer keeps the resize gesture alive and
+// reclaims the capture until the left button is released.
+constexpr UINT_PTR kPlaylistResizePollTimer = 0x21c;
+constexpr UINT kPlaylistResizePollIntervalMs = 15;
 constexpr UINT kPlaylistScrollbarRepeatIntervalMs = 50;
 // FUN_0040C0C9/0040C0F6 advances the original alpha clock in roughly
 // five-alpha-unit samples. A window timer keeps the recovered transition on

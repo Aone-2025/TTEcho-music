@@ -495,6 +495,13 @@ void PlayerWindow::LayoutPlaylistMusicHost() {
     if (!playlist_window_ || !playlist_music_host_ ||
         !IsWindow(playlist_music_host_) || !skin_ ||
         !skin_->Playlist().valid) return;
+    // The page lives in the helper process, so every SetWindowPos on it waits
+    // for that process to re-layout WebView2.  While the user drags the frame
+    // border that turns each WM_SIZE into a round trip and the sizing becomes
+    // stop-and-go.  Leave the page at its current rect during the live drag
+    // and place it once the drag ends.
+    if (dragging_skin_background_ && skin_drag_window_ == playlist_window_)
+        return;
     RECT client{};
     GetClientRect(playlist_window_, &client);
     if (client.right <= 0 || client.bottom <= 0) return;

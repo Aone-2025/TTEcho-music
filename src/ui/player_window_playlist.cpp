@@ -2134,6 +2134,31 @@ LRESULT PlayerWindow::HandlePlaylistMessage(UINT message, WPARAM wparam,
         InvalidateRect(playlist_window_, nullptr, FALSE);
         return 0;
     case WM_TIMER:
+        if (wparam == kPlaylistResizePollTimer) {
+            const bool resizing = dragging_skin_background_ &&
+                skin_drag_window_ == playlist_window_ &&
+                skin_drag_hit_ != kDragMove;
+            if (!resizing) {
+                KillTimer(playlist_window_, kPlaylistResizePollTimer);
+                return 0;
+            }
+            if ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) == 0) {
+                KillTimer(playlist_window_, kPlaylistResizePollTimer);
+                EndSkinMouseCapture();
+                LayoutPlaylistMusicHost();
+                return 0;
+            }
+            // The embedded page can grab the capture mid-gesture, so keep it
+            // here and advance the sizing from the live cursor position.
+            if (GetCapture() != playlist_window_) SetCapture(playlist_window_);
+            POINT screen{};
+            if (GetCursorPos(&screen)) {
+                POINT client = screen;
+                ScreenToClient(playlist_window_, &client);
+                ContinueSkinBackgroundDrag(playlist_window_, client);
+            }
+            return 0;
+        }
         if (wparam == kPlaylistMarqueeTimer) {
             if (!playlist_marquee_.Pending() || GetCapture() != playlist_window_) {
                 CancelPlaylistMarquee(false);
@@ -2517,6 +2542,10 @@ LRESULT PlayerWindow::HandlePlaylistMessage(UINT message, WPARAM wparam,
         if (resize_hit != kDragMove) {
             SetFocus(playlist_window_);
             BeginSkinBackgroundDrag(playlist_window_, point, resize_hit);
+            // Keep the sizing alive even if the docked page steals the
+            // capture from this window.
+            SetTimer(playlist_window_, kPlaylistResizePollTimer,
+                     kPlaylistResizePollIntervalMs, nullptr);
             return 0;
         }
         if (close_hit(point)) {
@@ -2784,7 +2813,11 @@ LRESULT PlayerWindow::HandlePlaylistMessage(UINT message, WPARAM wparam,
             return 0;
         }
         if (dragging_skin_background_ && skin_drag_window_ == playlist_window_) {
+            KillTimer(playlist_window_, kPlaylistResizePollTimer);
             EndSkinMouseCapture();
+            // The live drag skipped the cross-process page layout so the
+            // frame tracked the pointer; fill the final size now.
+            LayoutPlaylistMusicHost();
             return 0;
         }
         break;
@@ -2996,10 +3029,21 @@ LRESULT PlayerWindow::HandlePlaylistMessage(UINT message, WPARAM wparam,
         playlist_list_drag_row_.reset();
         playlist_list_drop_index_.reset();
         if (skin_drag_window_ == playlist_window_) {
+            // Resizing the frame can hand the capture to the embedded page for
+            // a moment.  Do not abandon the gesture while the button is still
+            // held; the resize poll timer takes the capture back and keeps
+            // tracking the pointer.
+            if (skin_drag_hit_ != kDragMove &&
+                (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0)
+                return 0;
+            KillTimer(playlist_window_, kPlaylistResizePollTimer);
             dragging_skin_background_ = false;
             skin_drag_window_ = nullptr;
             skin_drag_hit_ = 0;
             attached_drag_windows_.clear();
+            // A capture change ends a frame drag as well; make sure the page
+            // catches up with the size the frame reached.
+            LayoutPlaylistMusicHost();
             return 0;
         }
         break;
@@ -3020,12 +3064,21 @@ LRESULT PlayerWindow::HandlePlaylistMessage(UINT message, WPARAM wparam,
         playlist_list_drag_row_.reset();
         playlist_list_drop_index_.reset();
         if (skin_drag_window_ == playlist_window_) {
+            // Losing the capture to the embedded page can also arrive as
+            // WM_CANCELMODE.  Keep a frame resize alive while the button is
+            // still down; the poll timer re-takes the capture.
+            if (skin_drag_hit_ != kDragMove &&
+                (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0)
+                return 0;
+            KillTimer(playlist_window_, kPlaylistResizePollTimer);
             EndSkinMouseCapture();
+            LayoutPlaylistMusicHost();
             return 0;
         }
         break;
     case WM_DESTROY:
         CancelPlaylistMarquee(false);
+        KillTimer(playlist_window_, kPlaylistResizePollTimer);
         playlist_mouse_tracking_window_ = nullptr;
         playlist_toolbar_menu_return_point_.reset();
         CancelPlaylistScrollbarInteraction(false);
