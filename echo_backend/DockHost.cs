@@ -393,39 +393,28 @@ internal class DockHost
 			return;
 		}
 		lastRegionSize = new Size(width, height);
-		int radius = Math.Min(18, Math.Min(width, height) / 8);
-		if (radius <= 0)
-		{
-			return;
-		}
-		int d = radius * 2;
+		// The playlist window paints the skin frame and clips itself to the
+		// skin silhouette.  Rounding this child as well punched a hole in the
+		// parent's clip rectangle; because the parent uses WS_CLIPCHILDREN the
+		// exposed corner pixels were never repainted and showed as black
+		// wedges on every skin.  The page now fills the entire list rectangle
+		// with the skin colour, so the host must stay rectangular.
 		try
 		{
-			using (System.Drawing.Drawing2D.GraphicsPath path = new System.Drawing.Drawing2D.GraphicsPath())
+			if (Form != null)
 			{
-				path.AddArc(0, 0, d, d, 180, 90);
-				path.AddArc(width - d, 0, d, d, 270, 90);
-				path.AddArc(width - d, height - d, d, d, 0, 90);
-				path.AddArc(0, height - d, d, d, 90, 90);
-				path.CloseFigure();
-				if (Form != null)
+				Region previous = Form.Region;
+				Form.Region = null;
+				if (previous != null)
 				{
-					Region previous = Form.Region;
-					Form.Region = new Region(path);
-					if (previous != null)
-					{
-						previous.Dispose();
-					}
+					previous.Dispose();
 				}
-				if (Web != null)
-				{
-					Region previous2 = Web.Region;
-					Web.Region = new Region(path);
-					if (previous2 != null)
-					{
-						previous2.Dispose();
-					}
-				}
+			}
+			if (Web != null && Web.Region != null)
+			{
+				Region previous2 = Web.Region;
+				Web.Region = null;
+				previous2.Dispose();
 			}
 		}
 		catch

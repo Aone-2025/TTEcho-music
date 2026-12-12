@@ -57,7 +57,7 @@ struct IDataObject;
 namespace ttplayer::testing { struct SkinRebindAccess; }
 
 namespace ttplayer::ui {
-namespace detail { struct ReplayGainRemovalResult; }
+namespace detail { struct ReplayGainRemovalResult; struct PlaylistGeometry; }
 class VisualRuntime;
 struct LyricUploadData;
 class PlayerWindow {
@@ -949,6 +949,13 @@ private:
     // WebView2 form over the list rectangle of the playlist skin.
     bool CreatePlaylistMusicHost();
     void LayoutPlaylistMusicHost();
+    // The native playlist toolbar (add/remove/list/sort/find/edit/mode) has no
+    // meaning while the network page is docked.  When the skin draws it
+    // outside the list opening it is dropped and the music surface grows into
+    // that strip; when it overlaps the opening it stays visible but frozen.
+    [[nodiscard]] bool PlaylistToolbarHiddenForMusic() const;
+    [[nodiscard]] RECT PlaylistMusicSurfaceBounds(
+        const detail::PlaylistGeometry& metrics) const;
     void LayoutMusicHost();
     void UpdateMusicWindowRegion();
     void PaintMusicWindow(HDC dc) const;

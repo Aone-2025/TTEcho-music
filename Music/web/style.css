@@ -30,8 +30,10 @@ html{font-size:calc(clamp(7.5px, min(2.85vh, 2.7vw), var(--fsmax, 12px)) * var(-
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden}
 body{
-  background:transparent;color:var(--text);
-  /* 字体/字号跟随 千千选项 → 播放列表；没有下发时保持原来的 Tahoma/宋体组合 */
+  /* 皮肤列表区的外框由播放列表窗绘制，页面本身必须整块铺满：透明处会露出
+     宿主 form 的旧底色，产生四角黑块。用皮肤底色铺底即可与歌词窗一致。 */
+  background:var(--bg);color:var(--text);
+  /* 字体/字号/配色跟随歌词窗口；没有下发时保持原来的 Tahoma/宋体组合 */
   font-family:var(--font-family, Tahoma,"宋体",SimSun,"Microsoft YaHei",sans-serif);
   font-size:1em;font-weight:var(--font-weight, 400);font-style:var(--font-style, normal);
   line-height:1.45;
@@ -47,7 +49,9 @@ body{
 #app{
   position:absolute;left:0;top:0;width:100%;height:100%;
   display:flex;flex-direction:column;overflow:hidden;
-  background:var(--bg);border-radius:14px;
+  /* 不得再自造圆角：宿主已把页面区域裁成皮肤列表区的矩形，额外的 radius
+     会在四角露出宿主窗口的黑边，皮肤圆角/直角由皮肤外框决定。 */
+  background:var(--bg);border-radius:0;
   transform-origin:0 0;
 }
 button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer;outline:none}

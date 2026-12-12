@@ -502,7 +502,10 @@ void PlayerWindow::LayoutPlaylistMusicHost() {
         settings_.playlist.split_on_lists, client.right, client.bottom,
         VisiblePlaylistTrackCount(), PlaylistRowHeight(), playlists_.Size(),
         settings_.playlist.library_mode);
-    RECT area = metrics.list;
+    // The page fills the skin's content opening.  When the skin keeps its
+    // native toolbar outside that opening the strip is dropped and the page
+    // grows over it as well.
+    RECT area = PlaylistMusicSurfaceBounds(metrics);
     area.left = std::clamp<LONG>(area.left, 0, client.right);
     area.top = std::clamp<LONG>(area.top, 0, client.bottom);
     area.right = std::clamp<LONG>(area.right, area.left, client.right);

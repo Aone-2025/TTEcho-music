@@ -755,7 +755,13 @@ internal class SkinWatcher
 
 	private int SampleBg()
 	{
-		int num = SampleWindow("TTPlayer_PlayListWnd");
+		// 网络音乐窗与歌词窗同色，采样顺序也从歌词窗开始；列表/主窗仅兜底。
+		int num = SampleWindow("TTPlayer_LyricWnd");
+		if (num >= 0)
+		{
+			return num;
+		}
+		num = SampleWindow("TTPlayer_PlayListWnd");
 		if (num >= 0)
 		{
 			return num;
@@ -867,29 +873,50 @@ internal class SkinWatcher
 		{
 			Name = (name ?? "")
 		};
-		int num = ((skinPalette != null && skinPalette.Bg >= 0) ? skinPalette.Bg : ((sampledBg < 0) ? Current.Bg : sampledBg));
+		// 网络音乐窗与歌词窗口共用同一套观感：背景/文字/高亮优先取歌词窗
+		// 当前设置（皮肤 sidecar 的 <Lyric> 或皮肤包 Lyric.xml），而不是播放
+		// 列表配色。这样换肤后页面底色、文字色和字体都与歌词窗一致。
+		string profile = ReadProfileText(name);
+		string globalProfile = ReadXml() ?? "";
+		string lyricTag = ElementTag(profile, "Lyric");
+		int lyricBg = TagColor(lyricTag, "BkgndColor", -1);
+		if (lyricBg < 0 && skinPalette != null) lyricBg = skinPalette.LyricBg;
+		if (lyricBg < 0) lyricBg = TagColor(ElementTag(globalProfile, "Lyric"), "BkgndColor", -1);
+		int lyricText = TagColor(lyricTag, "TextColor", -1);
+		if (lyricText < 0 && skinPalette != null) lyricText = skinPalette.LyricText;
+		if (lyricText < 0) lyricText = TagColor(ElementTag(globalProfile, "Lyric"), "TextColor", -1);
+		int lyricAccent = TagColor(lyricTag, "HilightColor", -1);
+		if (lyricAccent < 0 && skinPalette != null) lyricAccent = skinPalette.LyricAccent;
+		if (lyricAccent < 0) lyricAccent = TagColor(ElementTag(globalProfile, "Lyric"), "HilightColor", -1);
+		int num = ((lyricBg >= 0) ? lyricBg : ((skinPalette != null && skinPalette.Bg >= 0) ? skinPalette.Bg : ((sampledBg < 0) ? Current.Bg : sampledBg)));
 		int num2 = -1;
-		int num3 = -1;
+		int num3 = ((lyricText >= 0) ? lyricText : (-1));
 		int num4 = -1;
-		int num5 = -1;
+		int num5 = ((lyricAccent >= 0) ? lyricAccent : (-1));
 		if (skinPalette != null)
 		{
 			num2 = skinPalette.Bg2;
-			num3 = skinPalette.Text;
-			num4 = skinPalette.Sub;
-			num5 = skinPalette.Accent;
+			if (num3 < 0) num3 = skinPalette.Text;
+			if (num5 < 0) num5 = skinPalette.Accent;
 		}
 		if (num2 < 0 || Math.Abs(Luma(num2) - Luma(num)) > 20.0 || Dist(num2, num) < 4)
 		{
 			num2 = Shift(num, (Luma(num) < 128.0) ? 7 : (-7));
 		}
-		int num6 = ((num3 >= 0 && Contrast(num3, num) >= 3.0 && Contrast(num3, num2) >= 2.6) ? num3 : ((Luma(num) < 128.0) ? 15264493 : 1842204));
+		// 歌词窗下发的是作者为该底色挑选的配色，只要还能看清就直接采用；旧的
+		// 3.0/2.6 阈值会把 #5c5c5c on #d6d6d6 这类正常配色误判成不可读，从而
+		// 悄悄换成通用灰黑，页面就不再与歌词窗同色。
+		double textGate = (lyricText >= 0) ? 1.45 : 3.0;
+		bool textOk = num3 >= 0 && Contrast(num3, num) >= textGate &&
+			(lyricText >= 0 || Contrast(num3, num2) >= 2.6);
+		int num6 = (textOk ? num3 : ((Luma(num) < 128.0) ? 15264493 : 1842204));
 		int num7 = ((num4 >= 0 && Contrast(num4, num) >= 2.1) ? num4 : Blend(num6, num, 0.42));
 		if (Dist(num7, num6) < 30)
 		{
 			num7 = Blend(num7, num, 0.4);
 		}
-		int accent = ((num5 >= 0 && Contrast(num5, num) >= 2.2) ? num5 : ((sampledAccent >= 0 && Contrast(sampledAccent, num) >= 2.2) ? sampledAccent : ((Luma(num) < 128.0) ? Blend(16777215, num, 0.42) : Blend(0, num, 0.3))));
+		double accentGate = (num5 >= 0) ? 1.35 : 2.2;
+		int accent = ((num5 >= 0 && Contrast(num5, num) >= accentGate) ? num5 : ((sampledAccent >= 0 && Contrast(sampledAccent, num) >= 2.2) ? sampledAccent : ((Luma(num) < 128.0) ? Blend(16777215, num, 0.42) : Blend(0, num, 0.3))));
 		obj.Bg = num;
 		obj.Bg2 = num2;
 		obj.Text = num6;
@@ -898,15 +925,25 @@ internal class SkinWatcher
 		obj.Line = Blend(num6, num, 0.8);
 		obj.Hover = Blend(num6, num, 0.9);
 		obj.Dark = Luma(num) < 128.0;
-		// 颜色必须来自当前皮肤包自己的 PlayList.xml（ReadSkinPackage /
-		// ReadSkinXml 已解析到 obj.Bg/Text/Accent），这样换肤时网络音乐窗口
-		// 的背景和样式会和主窗口一起变化。千千选项里的 Color_* 是播放列表的
-		// 固定配色，换肤时不会跟着改，不能覆盖皮肤配色，否则窗口会一直停在
-		// 旧皮肤的颜色上。字体仍沿用 千千选项 → 播放列表 的设置。
-		string playlistTag = ElementTag(ReadXml(), "PlayList");
-		if (playlistTag.Length > 0)
+		// 字体优先级：本皮肤 sidecar → 皮肤包 Lyric.xml/PlayList.xml → 主配置
+		// 播放列表字体。没有 sidecar 的新皮肤必须用包内字体，否则会沿用上
+		// 一套皮肤的字体。
+		ParseLogFont(TagString(lyricTag, "Font"), out obj.FontFace, out obj.FontSize, out obj.FontWeight, out obj.FontItalic);
+		if (obj.FontFace.Length == 0 && skinPalette != null && !string.IsNullOrEmpty(skinPalette.FontFace))
 		{
-			ParseLogFont(TagString(playlistTag, "Font"), out obj.FontFace, out obj.FontSize, out obj.FontWeight, out obj.FontItalic);
+			obj.FontFace = skinPalette.FontFace;
+			obj.FontSize = skinPalette.FontSize;
+			obj.FontWeight = skinPalette.FontWeight;
+			obj.FontItalic = skinPalette.FontItalic;
+		}
+		if (obj.FontFace.Length == 0)
+		{
+			string playlistTag = ElementTag(profile, "PlayList");
+			if (playlistTag.Length == 0) playlistTag = ElementTag(globalProfile, "PlayList");
+			if (playlistTag.Length > 0)
+			{
+				ParseLogFont(TagString(playlistTag, "Font"), out obj.FontFace, out obj.FontSize, out obj.FontWeight, out obj.FontItalic);
+			}
 		}
 		return obj;
 	}
@@ -1048,6 +1085,16 @@ internal class SkinWatcher
 			skinPalette.LyricBg = Match(text3, RxLyricBkgnd, -1);
 			skinPalette.LyricText = Match(text3, RxLyricText, -1);
 			skinPalette.LyricAccent = Match(text3, RxLyricHilight, -1);
+			// 皮肤包自带的歌词/播放列表字体。刚切换到没有 sidecar 的皮肤时，
+			// 主配置里的字体仍是上一套皮肤的，必须优先使用包内定义。
+			if (text3.Length > 0)
+			{
+				ParseLogFont(TagString(ElementTag(text3, "Lyric"), "Font"), out skinPalette.FontFace, out skinPalette.FontSize, out skinPalette.FontWeight, out skinPalette.FontItalic);
+			}
+			if (skinPalette.FontFace.Length == 0 && text2.Length > 0)
+			{
+				ParseLogFont(TagString(ElementTag(text2, "PlayList"), "Font"), out skinPalette.FontFace, out skinPalette.FontSize, out skinPalette.FontWeight, out skinPalette.FontItalic);
+			}
 			pkgName = name;
 			pkgTicks = ticks;
 			pkgPalette = skinPalette;
@@ -1057,6 +1104,30 @@ internal class SkinWatcher
 		{
 			return null;
 		}
+	}
+
+	// 皮肤 sidecar（<package>.skn.xml）保存着该皮肤下用户改过的歌词/播放
+	// 列表设置。只在 sidecar 真正存在时返回它：没有 sidecar 的新皮肤必须
+	// 让 Build 继续读皮肤包内的 Lyric.xml，而不是拿主配置里上一套皮肤的
+	// 颜色顶上去。
+	private string ReadProfileText(string name)
+	{
+		if (string.IsNullOrEmpty(name))
+		{
+			return "";
+		}
+		try
+		{
+			string path = Path.Combine(Path.Combine(app.TtDir, "Skin"), name + ".xml");
+			if (File.Exists(path))
+			{
+				return File.ReadAllText(path, Encoding.UTF8);
+			}
+		}
+		catch
+		{
+		}
+		return "";
 	}
 
 	private SkinPalette ReadSkinXml(string name)

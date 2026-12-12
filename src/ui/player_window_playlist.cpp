@@ -3285,6 +3285,43 @@ void PlayerWindow::DestroyPlaylistListControls() {
     playlist_track_type_tick_ = 0;
 }
 
+bool PlayerWindow::PlaylistToolbarHiddenForMusic() const {
+    if (!playlist_window_ || !playlist_music_host_ ||
+        !IsWindow(playlist_music_host_) || !skin_ ||
+        !skin_->Playlist().valid) return false;
+    RECT client{};
+    GetClientRect(playlist_window_, &client);
+    if (client.right <= 0 || client.bottom <= 0) return false;
+    const auto metrics = MakePlaylistGeometry(skin_->Playlist(),
+        settings_.playlist.split_on_lists, client.right, client.bottom,
+        VisiblePlaylistTrackCount(), PlaylistRowHeight(), playlists_.Size(),
+        settings_.playlist.library_mode);
+    if (IsRectEmpty(&metrics.toolbar)) return false;
+    // 千千静听 originally draws the seven tool buttons either on a strip above
+    // or below the list opening, or directly on top of the list itself.  Only
+    // the latter artwork expects the buttons to live inside the outer frame;
+    // everything else (fully outside or straddling the frame) is cancelled and
+    // the music surface grows into the strip instead of leaving dead skin.
+    return metrics.toolbar.left < metrics.list.left ||
+           metrics.toolbar.top < metrics.list.top ||
+           metrics.toolbar.right > metrics.list.right ||
+           metrics.toolbar.bottom > metrics.list.bottom;
+}
+
+RECT PlayerWindow::PlaylistMusicSurfaceBounds(
+        const detail::PlaylistGeometry& metrics) const {
+    RECT area = metrics.list;
+    if (!PlaylistToolbarHiddenForMusic() || IsRectEmpty(&metrics.toolbar))
+        return area;
+    RECT merged{};
+    UnionRect(&merged, &area, &metrics.toolbar);
+    // Keep the skin's close control clickable; never grow the web surface
+    // over it even if a package placed the toolbar in the title row.
+    RECT overlap{};
+    if (IntersectRect(&overlap, &merged, &metrics.close)) return area;
+    return merged;
+}
+
 void PlayerWindow::LayoutPlaylistListControls() {
     if (external_skin_ && external_skin_->Handles(playlist_window_)) {
         for (HWND control : {playlist_tree_control_, playlist_list_control_, playlist_track_control_})
@@ -3701,7 +3738,9 @@ void PlayerWindow::UpdatePlaylistToolRects() {
     add_control(kPlaylistToolFirst + 7, kCmdShowPlaylist, metrics.close);
     UpdatePlaylistItemTipRects();
     constexpr int count = 7;
-    for (int index = 0; index < count && metrics.toolbar.right > metrics.toolbar.left; ++index) {
+    const bool hide_toolbar = PlaylistToolbarHiddenForMusic();
+    for (int index = 0; index < count && !hide_toolbar &&
+         metrics.toolbar.right > metrics.toolbar.left; ++index) {
         const RECT bounds = PlaylistToolbarItemBounds(skin_->Playlist(), metrics.toolbar, index);
         add_control(kPlaylistToolFirst + index,
             static_cast<UINT>(kPlaylistToolFirst + index), bounds);
@@ -4058,7 +4097,11 @@ bool PlayerWindow::PlaylistToolbarLocked() const noexcept {
     const bool network_surface = BrowserAvailable() ||
         (playlist_window_ && IsWindow(playlist_window_) &&
          FindWindowExW(playlist_window_, nullptr, nullptr, L"EchoMusic") != nullptr);
-    return network_surface && network_web_tab_ != 1;
+    // The native toolbar edits the local playlist, which the docked network
+    // page covers completely.  Freezing it whenever that surface exists keeps
+    // a stray click from mutating a list the user cannot see.  The close
+    // control is a separate tool identifier and stays active.
+    return network_surface;
 }
 
 void PlayerWindow::SetNetworkWebTab(int tab) {
@@ -4090,7 +4133,8 @@ void PlayerWindow::ApplyPlaylistToolbarLock() {
 }
 
 std::optional<size_t> PlayerWindow::PlaylistToolbarButtonAt(POINT point) const {
-    if (PlaylistToolbarLocked()) return std::nullopt;
+    if (PlaylistToolbarLocked() || PlaylistToolbarHiddenForMusic())
+        return std::nullopt;
     if (!skin_ || !skin_->Playlist().valid) return std::nullopt;
     RECT client{};
     GetClientRect(playlist_window_, &client);
@@ -4706,7 +4750,8 @@ void PlayerWindow::PaintPlaylist(HDC dc) const {
         }
     }
 
-    if (layout.toolbar.image) {
+    const bool hide_toolbar = PlaylistToolbarHiddenForMusic();
+    if (layout.toolbar.image && !hide_toolbar) {
         const skin::SkinLayerClip clip(canvas, layers, &layout.title);
         // FUN_0047E6FC/0047AB54 install the skin bitmap on the toolbar, whose
         // custom-draw path treats the package transparent color as a mask.
@@ -4730,7 +4775,7 @@ void PlayerWindow::PaintPlaylist(HDC dc) const {
                                       skin_->TransparentColor(), *hot, 255, &layout);
         }
     }
-    else if (!IsRectEmpty(&metrics.toolbar)) {
+    else if (!hide_toolbar && !IsRectEmpty(&metrics.toolbar)) {
         const skin::SkinLayerClip clip(canvas, layers, &layout.title);
         // 0047E512 renders seven 32x16 cells on a magenta bitmap, then
         // 0047AB54 colour-keys that bitmap. Text antialiasing must happen
