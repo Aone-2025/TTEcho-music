@@ -6897,6 +6897,27 @@ void PlayerWindow::SetSkinWindowVisible(HWND target, bool visible) {
         visible, skin_window_alpha_, settings_.player.opaque_when_active,
         GetActiveWindow() == target, settings_.general.fade_windows);
     if (visible) {
+        // Companion windows keep their last screen position while hidden.
+        // If that position came from an old monitor layout, showing the HWND
+        // would paint it outside every work area. Pull it back first so the
+        // playlist (which hosts the network music page) can always be
+        // recovered with its toolbar button.
+        RECT bounds{};
+        if (GetWindowRect(target, &bounds)) {
+            const RECT before = bounds;
+            RecoverWindowLayout({&bounds, 1}, WindowWorkAreas());
+            if (!EqualRect(&before, &bounds)) {
+                SetWindowPos(target, nullptr, bounds.left, bounds.top, 0, 0,
+                             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                if (target == playlist_window_) {
+                    settings_.player.playlist_window = bounds;
+                } else if (target == equalizer_window_) {
+                    settings_.player.equalizer_window = bounds;
+                } else if (target == lyric_window_ && !desktop_lyric_mode_) {
+                    ActiveLyricWindowBounds() = bounds;
+                }
+            }
+        }
         ApplySkinWindowAlpha(target, plan.from);
         suppress_skin_window_activation_fade_ = true;
         ShowWindow(target, SW_SHOW);
@@ -7198,9 +7219,17 @@ PlayerWindow::SkinWindowPlacement PlayerWindow::CaptureSkinWindowPlacement() con
 
 void PlayerWindow::RestoreSkinWindowPlacement(const SkinWindowPlacement& placement) {
     if (!window_ || !IsWindow(window_)) return;
-    const auto move = [](HWND window, const RECT& bounds, bool have) {
+    // A skin profile may carry coordinates from a monitor arrangement that no
+    // longer exists. The network music page is docked in the playlist, so an
+    // off-screen playlist makes the whole music window unreachable after the
+    // user toggles it back on. Recover every placement against the live work
+    // areas before the HWND consumes it.
+    const auto work_areas = WindowWorkAreas();
+    const auto move = [&work_areas](HWND window, const RECT& bounds, bool have) {
         if (!window || !IsWindow(window) || !have) return;
-        SetWindowPos(window, nullptr, bounds.left, bounds.top, 0, 0,
+        RECT target = bounds;
+        RecoverWindowLayout({&target, 1}, work_areas);
+        SetWindowPos(window, nullptr, target.left, target.top, 0, 0,
                      SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     };
     const auto store = [](HWND window, RECT& target) {
