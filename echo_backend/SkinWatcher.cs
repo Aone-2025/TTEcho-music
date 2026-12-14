@@ -102,7 +102,7 @@ internal class SkinWatcher
 
 	private static readonly Regex RxLyricHilight = new Regex("(?<!Color_)HilightColor\\s*=\\s*\"#?([0-9a-fA-F]{1,6})\"", RegexOptions.Compiled);
 
-	private static readonly Regex RxSkinPackage = new Regex("<Skin[^>]*PackageName\\s*=\\s*\"([^\"]+)\"", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+	private static readonly Regex RxSkinPackage = new Regex("<Skin\\b[^>]*?\\bPackageName\\s*=\\s*\"([^\"]+)\"", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
 	[DllImport("user32.dll")]
 	private static extern bool GetClientRect(IntPtr h, out RECT r);

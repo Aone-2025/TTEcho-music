@@ -3372,6 +3372,29 @@ RECT PlayerWindow::PlaylistMusicSurfaceBounds(
     // over it even if a package placed the toolbar in the title row.
     RECT overlap{};
     if (IntersectRect(&overlap, &merged, &metrics.close)) return area;
+    // Bottom-anchored toolbars usually sit inside a fixed lower band that
+    // carries the package's decorative artwork (parchment corners in
+    // 重回至爱, the blue frame in Crystal, the dark border in materia, ...).
+    // The page must stop at the playlist opening there so that artwork stays
+    // visible.  Classic TT skins such as Gant2/ice are the exception: their
+    // content opening ends exactly where the stretchable area ends
+    // (resize_rect.bottom == list_bounds.bottom), the hidden toolbar strip
+    // starts immediately underneath (<=4 px) and a narrow bottom border is
+    // still drawn below it.  In that layout the strip exists only for the
+    // toolbar, so the web surface may take it over without covering any
+    // other skin artwork.
+    const auto& layout = skin_->Playlist();
+    const LONG gap = metrics.toolbar.top - metrics.list.bottom;
+    const LONG border = static_cast<LONG>(layout.background.size.cy) -
+                        layout.toolbar_bounds.bottom;
+    const bool toolbar_strip =
+        !IsRectEmpty(&layout.resize_rect) &&
+        layout.resize_rect.bottom == layout.list_bounds.bottom &&
+        gap >= 0 && gap <= 4 && border >= 4 && border <= 16;
+    if (!toolbar_strip)
+        merged.bottom = std::min<LONG>(merged.bottom, area.bottom);
+    if (merged.right <= merged.left || merged.bottom <= merged.top)
+        return area;
     return merged;
 }
 

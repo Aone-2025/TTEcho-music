@@ -323,12 +323,17 @@ internal class Playback
 			{
 				return "";
 			}
-			Match match = Regex.Match(File.ReadAllText(path), "PackageName\\s*=\\s*\"([^\"]+)\"");
+			Match match = Regex.Match(File.ReadAllText(path), "\\bPackageName\\s*=\\s*\"([^\"]+)\"");
 			if (!match.Success)
 			{
 				return "";
 			}
-			return match.Groups[1].Value;
+			return match.Groups[1].Value
+				.Replace("&lt;", "<")
+				.Replace("&gt;", ">")
+				.Replace("&quot;", "\"")
+				.Replace("&apos;", "'")
+				.Replace("&amp;", "&");
 		}
 		catch
 		{
