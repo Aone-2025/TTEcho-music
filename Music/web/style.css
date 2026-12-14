@@ -92,8 +92,10 @@ main::-webkit-scrollbar-track{background:transparent}
 .sect{display:flex;align-items:center;justify-content:space-between;padding:.5em .8333em .3333em}
 .sect .h{font-size:1em;color:var(--text);font-weight:600}
 .sect .h em{font-style:normal;color:var(--sub);font-weight:400;font-size:.8333em;margin-left:.5em}
-.sect .all{font-size:.8333em;color:var(--accent);border:1px solid var(--line);border-radius:.8333em;padding:1px .6667em}
+.sect .acts{display:flex;align-items:center;gap:.4em;flex:0 0 auto;margin-left:.5em}
+.sect .all{font-size:.8333em;color:var(--accent);border:1px solid var(--line);border-radius:.8333em;padding:1px .6667em;white-space:nowrap}
 .sect .all:hover{background:var(--hover)}
+.sect .all.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 
 .row{display:flex;align-items:center;height:3.3333em;padding:0 .6667em 0 .8333em;cursor:pointer;position:relative}
 .row:hover{background:var(--hover)}

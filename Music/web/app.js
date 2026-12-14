@@ -29,6 +29,7 @@ var S = {
   queue: [],
   index: -1,
   currentKey: '',
+  shuffleAll: null, /* 点亮“随机播放全部”的页面：{key:'play'|'rank:<id>'} */
   favKeys: {}, /* 已加入“我喜欢”的歌：key -> fileid（fileid 用于剔除） */
   playing: false,
   status: 'stopped',
@@ -206,6 +207,7 @@ function pickHash(t) {
 
 /* ---------------- views ---------------- */
 function setTab(tab) {
+  if (tab !== S.tab) S.shuffleAll = null;
   S.tab = tab;
   /* 每次进入"我的"都重新拉歌单，收藏/网页添加后能看到最新内容 */
   if (tab === 'mine') S.mine = null;
@@ -237,17 +239,42 @@ function render() {
   else renderMine(v);
 }
 
-function sectionHeader(title, sub, actionText, action) {
+function sectionHeader(title, sub, actionText, action, shuffle) {
   var s = mk('div', 'sect');
   var h = mk('div', 'h', title);
   if (sub) { var em = mk('em', '', sub); h.appendChild(em); }
   s.appendChild(h);
-  if (actionText) {
-    var a = mk('button', 'all', actionText);
-    a.onclick = action;
-    s.appendChild(a);
+  if (actionText || shuffle) {
+    var acts = mk('div', 'acts');
+    if (shuffle) {
+      var lit = !!(S.shuffleAll && S.shuffleAll.key === shuffle.key);
+      var r = mk('button', 'all shuffle' + (lit ? ' on' : ''), '随机播放全部');
+      r.title = '随机播放该页全部歌曲';
+      r.onclick = function () { toggleShuffleAll(shuffle.list, shuffle.key, r); };
+      acts.appendChild(r);
+    }
+    if (actionText) {
+      var a = mk('button', 'all', actionText);
+      a.onclick = action;
+      acts.appendChild(a);
+    }
+    s.appendChild(acts);
   }
   return s;
+}
+
+/* 点亮“随机播放全部”：把整页歌曲洗牌后开始播放；再点一次只熄灭，不打断播放。 */
+function toggleShuffleAll(list, key, button) {
+  if (!S.loggedin) { openLogin(); return; }
+  if (!list || !list.length) { toast('这一页还没有可播放的歌曲'); return; }
+  if (S.shuffleAll && S.shuffleAll.key === key) {
+    S.shuffleAll = null;
+    button.classList.remove('on');
+    return;
+  }
+  S.shuffleAll = { key: key };
+  button.classList.add('on');
+  playAt(shuffled(list), 0, { shuffle: true });
 }
 
 function renderSongs(container, songs, onPlay, opts) {
@@ -417,7 +444,8 @@ function renderRec(v) {
     v.appendChild(lb);
   }
   if (S.rec) {
-    v.appendChild(sectionHeader('每日推荐', S.rec.length + ' 首', '播放全部', function () { playAt(S.rec, 0); }));
+    v.appendChild(sectionHeader('每日推荐', S.rec.length + ' 首', '播放全部', function () { playAt(S.rec, 0); },
+      { key: 'rec', list: S.rec }));
     renderSongs(v, S.rec, function (i) { playAt(S.rec, i); });
     return;
   }
@@ -443,7 +471,11 @@ function renderPlay(v) {
   if (S.playHistory) {
     var h = S.playHistory;
     var songs = h.songs || [];
-    v.appendChild(sectionHeader('播放历史', songs.length ? songs.length + ' 首' : '', null, null));
+    var hasSongs = songs.length > 0;
+    v.appendChild(sectionHeader('播放历史', songs.length ? songs.length + ' 首' : '',
+      hasSongs ? '播放全部' : null,
+      hasSongs ? function () { playAt(songs, 0); } : null,
+      hasSongs ? { key: 'play', list: songs } : null));
     if (!songs.length) {
       var e = mk('div', 'empty');
       e.innerHTML = '<b>还没有播放记录</b>播放过的网络歌曲会显示在这里';
@@ -506,7 +538,8 @@ function renderRank(v) {
   if (S.rankSongs) {
     var name = '';
     for (var k = 0; k < S.rankList.length; k++) if (String(S.rankList[k].rankid || S.rankList[k].id) === String(S.rankId)) name = S.rankList[k].rankname;
-    body.appendChild(sectionHeader(name || '排行榜', S.rankSongs.length + ' 首', '播放全部', function () { playAt(S.rankSongs, 0); }));
+    body.appendChild(sectionHeader(name || '排行榜', S.rankSongs.length + ' 首', '播放全部', function () { playAt(S.rankSongs, 0); },
+      { key: 'rank:' + S.rankId, list: S.rankSongs }));
     renderSongs(body, S.rankSongs, function (i) { playAt(S.rankSongs, i); });
     return;
   }
@@ -1069,6 +1102,8 @@ function queuePos(t) {
 function playAt(list, i, opts) {
   if (!S.loggedin) { openLogin(); return; }
   opts = opts || {};
+  /* 普通点歌/播放全部会退出“随机播放全部”的点亮状态 */
+  if (!opts.shuffle) S.shuffleAll = null;
   var radio = !!opts.radio;
   var q = [];
   for (var k = 0; k < list.length; k++) {
