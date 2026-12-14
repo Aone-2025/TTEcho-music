@@ -76,6 +76,44 @@ function toast(msg) {
   clearTimeout(t._h);
   t._h = setTimeout(function () { t.classList.add('hide'); }, 2600);
 }
+/*
+ * 页内确认框：原生 confirm 由 WebView2 自己绘制，尺寸按固定 CSS 像素计算，
+ * 不跟随本页根字号（面板大小/系统 DPI 缩放），在高缩放或小面板上会显示不全。
+ * 这里改成页面内对话框，宽度、字号、间距都用 em，自动跟随整页缩放。
+ */
+function askConfirm(msg, okText, cancelText) {
+  return new Promise(function (resolve) {
+    var mask = mk('div', 'modal confirm');
+    var box = mk('div', 'dialog');
+    var text = mk('div', 'cmsg', msg);
+    var acts = mk('div', 'cacts');
+    var no = mk('button', 'cbtn', cancelText || '取消');
+    var yes = mk('button', 'cbtn cok', okText || '确定');
+    var closed = false;
+    function done(ok) {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener('keydown', onKey, true);
+      if (mask.parentNode) mask.parentNode.removeChild(mask);
+      resolve(ok);
+    }
+    function onKey(e) {
+      if (e.keyCode === 27) { e.preventDefault(); e.stopPropagation(); done(false); }
+      else if (e.keyCode === 13) { e.preventDefault(); e.stopPropagation(); done(true); }
+    }
+    no.onclick = function () { done(false); };
+    yes.onclick = function () { done(true); };
+    mask.onmousedown = function (e) { if (e.target === mask) done(false); };
+    acts.appendChild(no);
+    acts.appendChild(yes);
+    box.appendChild(text);
+    box.appendChild(acts);
+    mask.appendChild(box);
+    $('#app').appendChild(mask);
+    document.addEventListener('keydown', onKey, true);
+    try { yes.focus(); } catch (err) {}
+  });
+}
 function retryBox(msg, onRetry) {
   var b = mk('div', 'empty');
   b.appendChild(mk('b', '', msg));
@@ -1013,12 +1051,14 @@ function removeHistory(t) {
   });
 }
 function clearHistory() {
-  if (!confirm('确定要删除全部播放历史吗？')) return;
-  post('/history/clear', {}).then(function (d) {
-    if (!d || !d.ok) { toast('删除失败，请稍后重试'); return; }
-    S.playHistory = { songs: [], current: '' };
-    if (S.tab === 'play') render();
-    toast('已删除全部播放历史');
+  askConfirm('确定要删除全部播放历史吗？').then(function (ok) {
+    if (!ok) return;
+    post('/history/clear', {}).then(function (d) {
+      if (!d || !d.ok) { toast('删除失败，请稍后重试'); return; }
+      S.playHistory = { songs: [], current: '' };
+      if (S.tab === 'play') render();
+      toast('已删除全部播放历史');
+    });
   });
 }
 document.addEventListener('mousedown', function (e) {

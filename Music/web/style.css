@@ -183,6 +183,18 @@ main::-webkit-scrollbar-track{background:transparent}
 /* ---------- modal ---------- */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:20}
 .modal.hide{display:none}
+/* 确认框：宽度/字号/间距全部用 em，跟随根字号（面板大小、系统 DPI 缩放）一起缩放，
+   再用 90% 视口上限兜底，极窄或极矮的面板也放得下，不会被裁掉 */
+.confirm{z-index:45}
+.confirm .dialog{width:min(22em,90%);max-height:88%;overflow:auto;padding:.9167em 1em 1em}
+.confirm .cmsg{font-size:.9167em;line-height:1.5;color:var(--text);white-space:pre-line;word-break:break-word;overflow-wrap:anywhere}
+.confirm .cacts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.4167em;margin-top:1em}
+.confirm .cbtn{height:2em;min-width:4.1667em;padding:0 .8333em;border:1px solid var(--line);border-radius:1em;
+  font-size:.9167em;color:var(--sub);background:transparent;white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.confirm .cbtn:hover{background:var(--hover);color:var(--text)}
+.confirm .cbtn.cok{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.confirm .cbtn.cok:hover{color:var(--bg);opacity:.92}
 .dialog{width:min(24.1667em,92vw);background:var(--bg2);border:1px solid var(--line);border-radius:.8333em;padding:1em 1.1667em 1.1667em;
   box-shadow:0 18px 40px rgba(0,0,0,.55)}
 .dtitle{display:flex;justify-content:space-between;align-items:center;font-size:1em;color:var(--text);margin-bottom:.8333em}
